@@ -1,0 +1,119 @@
+/* 告知動画の見た目。座標は 540×960（縦型）または 960×540（横型）の CSS ピクセル。撮影は2倍。 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--W); height: var(--H); overflow: hidden; }
+body {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  font-weight: 900;
+  color: #fff;
+  background: #111;
+}
+
+/* 背景。ゲームの世界観に合わせて変える（scenario.js の config.background でも上書きできる） */
+#bg {
+  position: absolute; inset: 0;
+  /* 逆走ハイウェイ: OGP 画像と同じ、黄色の斜めの縞＋白い水玉 */
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 4px, transparent 4.5px) 0 0 / 26px 26px,
+    repeating-linear-gradient(-28deg, #ffd43b 0 44px, #ffc928 44px 88px);
+}
+
+#camera { position: absolute; inset: 0; }
+
+#game-box {
+  position: absolute;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 0 0 6px #1b1b3a, 12px 14px 0 6px #1b1b3a;
+  background: #000;
+}
+#game { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; display: block; }
+
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+
+/* 字幕: 大きく太く、太い縁取り。中央付近に置く */
+.caption {
+  position: absolute; left: 50%;
+  width: 88%;
+  text-align: center;
+  font-size: 46px; line-height: 1.15; letter-spacing: 0.02em;
+  --stroke: #1b1b3a;
+  -webkit-text-stroke: 11px var(--stroke);
+  paint-order: stroke fill;
+  text-shadow: 5px 6px 0 #1b1b3a;
+  transform-origin: 50% 50%;
+}
+.caption span { display: block; }
+
+/* 効果文字（「シャキン！」など） */
+.fx {
+  position: absolute;
+  font-size: 72px; line-height: 1;
+  color: #ffe14d;
+  --stroke: #1b1b3a;
+  -webkit-text-stroke: 12px var(--stroke);
+  paint-order: stroke fill;
+  text-shadow: 0 8px 0 rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+.fx span { display: block; text-align: center; }
+
+/* 早送り・スローの表示。右端（約15%）はアプリのボタンが重なるので避ける */
+.badge {
+  position: absolute; left: 7%; top: 10%;
+  padding: 6px 16px; border-radius: 999px;
+  background: #ff3d7f; color: #fff;
+  border: 4px solid #1b1b3a; box-shadow: 4px 4px 0 #1b1b3a;
+  font-size: 30px;
+  transform-origin: 0 50%;
+}
+
+.flash { position: absolute; inset: 0; background: #fff; }
+
+/* タイトル・エンドカード */
+.card {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.card.dim { background: rgba(27, 27, 58, 0.5); }
+.card.end { /* 不透明にする（表紙になる）。背景と同じ黄色の縞＋水玉 */
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 4px, transparent 4.5px) 0 0 / 26px 26px,
+    repeating-linear-gradient(-28deg, #ffd43b 0 44px, #ffc928 44px 88px);
+}
+.card .inner {
+  width: 84%; /* 真ん中に置く（ゲーム画面と同じ中心） */
+  margin-bottom: 8%; /* 下の説明文の領域を避けて少し上へ */
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
+.card img.logo { width: 200px; height: 200px; transform: rotate(-6deg); filter: drop-shadow(8px 8px 0 #1b1b3a); }
+.card .title {
+  font-size: 58px; line-height: 1.18; color: #ff3d7f; white-space: nowrap;
+  -webkit-text-stroke: 14px #1b1b3a; paint-order: stroke fill;
+  text-shadow: 7px 8px 0 #1b1b3a;
+}
+/* 1行目（「SAで出口間違えた！」）は小さく白に */
+.card .title::first-line { font-size: 38px; color: #fff; }
+.card .sub {
+  font-size: 28px; line-height: 1.3; color: #1b1b3a; white-space: nowrap;
+  background: #fff; border: 5px solid #1b1b3a; border-radius: 20px; padding: 10px 22px;
+  box-shadow: 6px 6px 0 #1b1b3a;
+}
+.card .cta {
+  margin-top: 12px; padding: 14px 34px; border-radius: 999px;
+  background: #ff3d7f; color: #fff; font-size: 40px;
+  border: 5px solid #1b1b3a; box-shadow: 6px 6px 0 #1b1b3a;
+}
+.card .url {
+  font-size: 23px; font-weight: 800; letter-spacing: 0; white-space: nowrap;
+  padding: 10px 18px; border-radius: 12px;
+  background: #1b1b3a;
+}
+
+/* 確認用モードだけで出す、ショート動画アプリの UI が重なる領域 */
+#guides { position: absolute; inset: 0; pointer-events: none; }
+#guides .zone { position: absolute; background: rgba(255, 0, 0, 0.22); outline: 2px dashed rgba(255, 0, 0, 0.8); }
+#guides .top { left: 0; right: 0; top: 0; height: 8%; }
+#guides .bottom { left: 0; right: 0; bottom: 0; height: 20%; }
+#guides .right { right: 0; top: 8%; bottom: 20%; width: 15%; }
+#timecode { position: absolute; left: 8px; top: 8px; font: 700 22px/1 monospace; color: #0f0; background: #000; padding: 4px 6px; }

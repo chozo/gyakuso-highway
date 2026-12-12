@@ -12,3 +12,6 @@ tests/.*.log
 .v*-backup/
 build*.log
 build*.tmp
+
+# 告知動画の BGM（npm run promo で毎回作り直す）
+tools/promo/bgm.wav

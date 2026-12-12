@@ -44,10 +44,19 @@ npm run test:screen  # build + Playwright 画面テスト（shots/ にスクリ�
 npm run serve        # build して dist/gyakuso-highway/ を http://localhost:8080/ で配信（favicon・OGP 画像つき）
 npm run ogp          # OGP 画像 public/ogp.png を作り直す（ゲーム画面を撮って合成）
 npm run deploy       # build して dist/ を Cloudflare Workers に公開（wrangler）
+npm run promo        # 告知動画（縦型 1080×1920・約30秒）を ../video/ に書き出す
 ```
 画面テストと OGP 画像の生成は `tests/pw.js` でブラウザを起動する。環境変数 `PW_CHROME_PATH`（無ければ Google Chrome）を使う。
 
 ビルドの出力は2つ。ルートの `index.html` は単一ファイル（外部参照なし。SPEC のとおり、プレビューや画面テストはこちら）。`dist/gyakuso-highway/` は公開用で、`index.html` に favicon の `<link>` を足し、`public/` の `favicon.svg`・`ogp.png` をコピーしたもの（`https://game.chozo.net/gyakuso-highway/` に置く）。OGP のメタタグ（`og:*`・`twitter:card`）は両方の `index.html` に入る。
+
+## 告知動画
+- `npm run promo` で、build → BGM の合成（`tools/promo/make-bgm.mjs`）→ 撮影と書き出し（`tools/promo/record.mjs`）。ゲームを `?promo=1` で開き、`window.__game` でゲーム内時間を1コマずつ進めて撮る（乱数は固定の種なので毎回同じ展開）
+- 出力（リポジトリの外）: `../video/gyakuso-highway-promo.mp4`（1080×1920・30fps・約29秒・-14 LUFS）、`-promo-cover.jpg`（表紙＝エンドカード）、`-promo-sheet.jpg`（2秒おきの一覧）。途中ファイルは `../video/work/`
+- 台本は `tools/promo/scenario.js`（つかみ: パニック車をスローで → タイトル → SA 入口ランプの逆走と合流 → 対向車がよけてくれる → 衝突 → JCT の乗り換え（×2）→ どこまで逃げきれる？ → エンドカード）。見た目は `tools/promo/promo.css`（OGP 画像と同じ黄色の縞・水玉・紺の縁取り・ピンク）。動画では HUD の距離と電光掲示板を隠す（字幕と重ならないように。ゲーム本体は変えない）
+- BGM は `make-bgm.mjs` で一から合成した曲（D→A→Bm→G、BPM168。外部の音源なし）。音量は効果音より約 13 dB 小さく（`config.music.volume = 0.11`）
+- `PROMO_EVERY=15 npm run promo`: 15コマおきに撮って構成だけ確認（`../video/gyakuso-highway-promo-preview.jpg`。赤い領域はショート動画アプリの UI が重なる場所）。`PROMO_ENCODE_ONLY=1 node tools/promo/record.mjs`: 撮り直さずに音だけ書き出し直す
+- `tools/promo/` は ES モジュール（`tools/promo/package.json` の `"type": "module"`）。ほかのスクリプトは CommonJS のまま。撮影はインストール済みの Google Chrome（別の場所なら `PROMO_CHROME_PATH`）
 
 ## 公開
 - URL: https://game.chozo.net/gyakuso-highway/ （favicon: `/gyakuso-highway/favicon.svg`、OGP 画像: `/gyakuso-highway/ogp.png`）
@@ -64,6 +73,7 @@ npm run deploy       # build して dist/ を Cloudflare Workers に公開（wra
 | `wrangler.jsonc` | Cloudflare Workers の設定（Worker 名・アセットの出力先 `dist/`・ルート） |
 | `public/favicon.svg` | ファビコン。黄色の地に、こちらを向いた白い矢印の道と、それを逆走する白い車（赤いテール）。16px でも判別できる |
 | `public/ogp.png` | SNS 共有用の OGP 画像（1200×630）。ポップな黄色の地に、タイトル・一言の遊び方・公開URL と、ゲーム画面2枚（SA 入口ランプの逆走／パニック車がパッシングで迫る場面）。`npm run ogp` で作り直す |
+| `tools/promo/` | 告知動画の撮影・書き出し（`record.mjs`・`stage.js`）、台本 `scenario.js`、見た目 `promo.css`、BGM の合成 `make-bgm.mjs` |
 | `tools/ogp/make-ogp.mjs` | OGP 画像の生成。`index.html?debug` の `window.__game` で場面を作って撮り（`Math.random` は固定の種なので毎回同じ絵）、HTML で合成して撮る |
 | `tests/logic.test.js` | ロジックのテスト（v9: 本線の場面は `startMain` = 合流点から） |
 | `tests/ramp.test.js` | v9: 入口ランプのテスト（ランプ長 0.4 の固定、ランプ中は距離 0・対向車なし・ダメージなし、ランプ長で合流、合流後に距離と出現、ドラッグのクランプ、幾何の監査＝車体の通る帯がふさがれない・矢印がすべて逆向き） |
