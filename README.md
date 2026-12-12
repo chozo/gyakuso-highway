@@ -1,10 +1,12 @@
-# 逆走ドライバー、ぶつかるまで（gyakuso-highway）v9 試作
+# SAで出口間違えた！逆走ハイウェイ（gyakuso-highway）v9 試作
 
 ## 引き継ぎ（2026-12-12）
 - 開発の正本はこのリポジトリ（chozo/gyakuso-highway、非公開）。今後の開発は Mac mini 側の Claude Code が担当する。
 - 現在の到達点は v9（タグ `v9`）：SA入口ランプ逆走スタートまで実装済み。単体テスト 58/58、画面テスト 157/157（PW_CHROME_PATH に Playwright Chromium を指定して実行）。
 - 未検証：実機でのタッチ感・FPS・音（すべて耳・目での確認なし）。特に v9 のランプの長さ（133m／約5.5秒）の体感とドラッグ感は実機試遊待ち。
-- 残タスク：実機試遊 → 週末（2026-12-12–13）に公開予定。公開時にタイトル確定、Notion「ゲーム」DB の No.39（旧タイトル「逆走ドライバー、次のICまで」の仮登録）を確定タイトル・公開日・URL・ステータス完了で更新する。
+- タイトルは「SAで出口間違えた！逆走ハイウェイ」に確定（2026-12-12。旧タイトル「逆走ドライバー、ぶつかるまで」）。タイトル画面は上に小さく「SAで出口間違えた！」、下に大きく「逆走ハイウェイ」。`<title>`・OGP のメタタグ・OGP 画像も同じ。
+- 公開済み（2026-12-12）: https://game.chozo.net/gyakuso-highway/ （Cloudflare Workers、Worker 名 `gyakuso-highway`）。
+- 残タスク：実機試遊。Notion「ゲーム」DB の No.39（旧タイトル「逆走ドライバー、次のICまで」の仮登録）を確定タイトル・公開日・URL・ステータス完了で更新する。game.chozo.net のゲーム一覧への掲載。
 - 仕様の経緯は SPEC.md と V2〜V9_NOTES.md を参照。
 
 SAで道を間違えて高速道路を逆走してしまったドライバーのエンドレス避けゲーム。
@@ -36,19 +38,33 @@ v4 から、走る道は**実在の東名・首都高・中央道の路線（ノ
 ## コマンド
 ```
 npm ci
-npm run build        # src/ → 単一ファイル index.html（three.js を tree-shaking して inline）
+npm run build        # src/ → 単一ファイル index.html（three.js を tree-shaking して inline）＋ 公開用 dist/gyakuso-highway/
 npm test             # ロジック＋ワールド幾何の監査のテスト（node --test）
 npm run test:screen  # build + Playwright 画面テスト（shots/ にスクリーンショット）
-npm run serve        # http://localhost:8080/
+npm run serve        # build して dist/gyakuso-highway/ を http://localhost:8080/ で配信（favicon・OGP 画像つき）
+npm run ogp          # OGP 画像 public/ogp.png を作り直す（ゲーム画面を撮って合成）
+npm run deploy       # build して dist/ を Cloudflare Workers に公開（wrangler）
 ```
-画面テストは `tests/pw.js` でブラウザを起動する。環境変数 `PW_CHROME_PATH`（無ければ Google Chrome）を使う。
+画面テストと OGP 画像の生成は `tests/pw.js` でブラウザを起動する。環境変数 `PW_CHROME_PATH`（無ければ Google Chrome）を使う。
+
+ビルドの出力は2つ。ルートの `index.html` は単一ファイル（外部参照なし。SPEC のとおり、プレビューや画面テストはこちら）。`dist/gyakuso-highway/` は公開用で、`index.html` に favicon の `<link>` を足し、`public/` の `favicon.svg`・`ogp.png` をコピーしたもの（`https://game.chozo.net/gyakuso-highway/` に置く）。OGP のメタタグ（`og:*`・`twitter:card`）は両方の `index.html` に入る。
+
+## 公開
+- URL: https://game.chozo.net/gyakuso-highway/ （favicon: `/gyakuso-highway/favicon.svg`、OGP 画像: `/gyakuso-highway/ogp.png`）
+- Cloudflare Workers の静的アセット（`wrangler.jsonc`）。ルートは `game.chozo.net/gyakuso-highway` と `game.chozo.net/gyakuso-highway/*` だけ（ゾーン `chozo.net`、workers.dev は使わない）。`dist/gyakuso-highway/` が `/gyakuso-highway/` に対応する。末尾スラッシュなしは `/gyakuso-highway/` へ移動する
+- 手順: `npm run deploy`（`npm run build` → `wrangler deploy`。ビルドは毎回 `dist/` を空にしてから出力する）。事前確認は `npx wrangler deploy --dry-run`
+- 2026-12-12 の公開後の確認: `/gyakuso-highway/`・`favicon.svg`・`ogp.png` が 200、公開 HTML に `og:image` と favicon の `<link>` があり、ビルドの `dist/gyakuso-highway/index.html` と同一。末尾スラッシュなしは 307 で移動。公開 URL の `?debug` でスタート → ランプ → 本線（8秒で 1.1km）まで進み、エラー 0 件。同じドメインのトップと他のゲームも 200
 
 ## 構成
 | ファイル | 役割 |
 |---|---|
 | `src/logic.js` | 純粋ロジック（速度・距離、出現と詰み回避、対向車の振る舞い、衝突・ダメージ、JCTと経路記録、高速パラメータ、トンネル・パトカー位置、v6: 称号 `TITLES`／`titleFor`）。調整値は `CFG` に集約。v4: 路線グラフ `ROUTES`（ノード列・実km・kp）・`EDGES`（接続辺）・`DECISIONS`（決断点の2択） |
 | `src/game.html` | 本体（開発版。`src/vendor/three.min.js` と `logic.js` を読む。vendor は build で生成）。v7: 自車のプリウス風モデル（側面の形を押し出した面で作る `sideExtrude`）。v8: お知らせの上部バナー `#banner`（`showNotice`）。v9: 入口ランプの描画（`rampGroup`：路面・白線・ガードレール・矢印・標識を一度だけ作り、z だけずらす）、本線の右のガードレールの切れ目（`placeRamp`）、カメラの追従（`viewCenterX`） |
-| `build.js` | esbuild で three.js（使う export だけ）を IIFE 化し、logic と一緒に inline して `index.html` を出力。外部参照・禁止文字列を検査 |
+| `build.js` | esbuild で three.js（使う export だけ）を IIFE 化し、logic と一緒に inline して `index.html` を出力。外部参照・禁止文字列を検査。公開用の `dist/gyakuso-highway/`（favicon の `<link>` を足した `index.html` ＋ `public/` の中身）も書き出す |
+| `wrangler.jsonc` | Cloudflare Workers の設定（Worker 名・アセットの出力先 `dist/`・ルート） |
+| `public/favicon.svg` | ファビコン。黄色の地に、こちらを向いた白い矢印の道と、それを逆走する白い車（赤いテール）。16px でも判別できる |
+| `public/ogp.png` | SNS 共有用の OGP 画像（1200×630）。ポップな黄色の地に、タイトル・一言の遊び方・公開URL と、ゲーム画面2枚（SA 入口ランプの逆走／パニック車がパッシングで迫る場面）。`npm run ogp` で作り直す |
+| `tools/ogp/make-ogp.mjs` | OGP 画像の生成。`index.html?debug` の `window.__game` で場面を作って撮り（`Math.random` は固定の種なので毎回同じ絵）、HTML で合成して撮る |
 | `tests/logic.test.js` | ロジックのテスト（v9: 本線の場面は `startMain` = 合流点から） |
 | `tests/ramp.test.js` | v9: 入口ランプのテスト（ランプ長 0.4 の固定、ランプ中は距離 0・対向車なし・ダメージなし、ランプ長で合流、合流後に距離と出現、ドラッグのクランプ、幾何の監査＝車体の通る帯がふさがれない・矢印がすべて逆向き） |
 | `tests/graph.test.js` | v4: 路線グラフのテスト（強連結・行き止まりなし、ノード順序と kp、区間距離、経路ログの累計実km、笹子・恵那山トンネル） |

@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#4a90e2">
-<title>逆走ドライバー、ぶつかるまで</title>
+<title>SAで出口間違えた！逆走ハイウェイ</title>
+<meta name="description" content="SAで出口を間違えて高速道路を逆走！ 必死によけてくれる対向車の逃げ先を読んで、3回ぶつかるまで走るエンドレス避けゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAで出口間違えた！逆走ハイウェイ">
+<meta property="og:title" content="SAで出口間違えた！逆走ハイウェイ">
+<meta property="og:description" content="SAで出口を間違えて高速道路を逆走！ 必死によけてくれる対向車の逃げ先を読んで、3回ぶつかるまで走るエンドレス避けゲーム。">
+<meta property="og:url" content="https://game.chozo.net/gyakuso-highway/">
+<meta property="og:image" content="https://game.chozo.net/gyakuso-highway/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SAで出口間違えた！逆走ハイウェイ — SAの入口を逆走する白い車と、パッシングしながら迫る対向車">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; overscroll-behavior: none; }
   body { display: flex; align-items: center; justify-content: center;
@@ -74,9 +86,9 @@
   .tape { position: absolute; left: 0; right: 0; height: 2.2cqh; background: repeating-linear-gradient(-45deg, #ffcc00 0 2cqh, #111 2cqh 4cqh); }
   .tape.t { top: 0; } .tape.b { bottom: 0; }
   .warnTag { font-size: 1.7cqh; font-weight: 900; color: #111; background: #ffcc00; padding: .3cqh 2cqw; border-radius: .5cqh; letter-spacing: .2em; }
-  h1 { margin: 1.6cqh 0 0; text-align: center; font-size: 5.6cqh; line-height: 1.15; font-weight: 900; letter-spacing: .02em;
+  h1 { margin: 1.6cqh 0 0; text-align: center; font-size: 6.8cqh; line-height: 1.15; font-weight: 900; letter-spacing: .02em;
     text-shadow: .25cqh 0 0 #111, -.25cqh 0 0 #111, 0 .25cqh 0 #111, 0 -.25cqh 0 #111, .55cqh .55cqh 0 #c8102e, 0 0 2cqh rgba(0,0,0,.5); }
-  h1 .s { display: block; font-size: 4.4cqh; color: #ffe066; }
+  h1 .s { display: block; font-size: 3.6cqh; color: #ffe066; margin-bottom: .4cqh; }
   .lead { margin-top: 2.2cqh; background: rgba(0,0,0,.6); border-left: .6cqh solid #ffcc00; padding: 1.4cqh 3.5cqw; font-size: 1.85cqh; line-height: 1.6; border-radius: .6cqh; }
   .lead b { color: #ffe066; }
   .howto { margin-top: 1.6cqh; font-size: 1.7cqh; line-height: 1.6; text-align: center; background: rgba(0,0,0,.45); border-radius: .8cqh; padding: .6cqh 3cqw; }
@@ -149,7 +161,7 @@
     <div class="tape t"></div><div class="tape b"></div>
     <div class="ver" id="ver">v9</div>
     <div class="warnTag">逆走車あり 注意</div>
-    <h1>逆走ドライバー、<span class="s">ぶつかるまで</span></h1>
+    <h1><span class="s">SAで出口間違えた！</span>逆走ハイウェイ</h1>
     <div class="lead">SAで出口を間違えて、高速道路を<b>逆走中</b>。<br>止まったら追突されるので、<b>止まれない</b>。<br>対向車はパッシング（ライト点滅）しながら必死によけてくれる。<br>よける先を読んで、ぶつからない側へ。<br>3回ぶつかったら終わり。</div>
     <div class="howto"><span class="k">ドラッグ</span>で左右に移動<br>JCTでは左右どちらに寄るかで乗り換え</div>
     <button id="startBtn" class="bigBtn" type="button">逆走開始 ▶</button>
@@ -4399,7 +4411,7 @@ void main() {
 </script>
 <script>
 /*
- * 逆走ドライバー、ぶつかるまで — 純粋ロジック
+ * SAで出口間違えた！逆走ハイウェイ — 純粋ロジック
  * DOM / Three.js に依存しない。Node（テスト）とブラウザ（window.GLogic）の両方で動く。
  *
  * 座標系（メートル）:

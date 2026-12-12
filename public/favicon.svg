@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SAで出口間違えた！逆走ハイウェイ: こちらを向いた白い矢印の道を、白い車が逆走している -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe14d"/>
+      <stop offset="1" stop-color="#ffb21e"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <!-- 道路（奥がすぼまる） -->
+    <polygon points="22,0 42,0 66,64 -2,64" fill="#3a3e52"/>
+    <polygon points="22,0 24,0 4,64 -1,64" fill="#fff"/>
+    <polygon points="40,0 42,0 65,64 60,64" fill="#fff"/>
+    <!-- こちらを向いた矢印（逆走の印） -->
+    <path d="M28.5 5h7v12h6.5L32 29 22 17h6.5z" fill="#fff" stroke="#1b1b3a" stroke-width="2" stroke-linejoin="round"/>
+    <!-- 自車（後ろ姿） -->
+    <rect x="15" y="53" width="8" height="8" rx="2" fill="#1b1b3a"/>
+    <rect x="41" y="53" width="8" height="8" rx="2" fill="#1b1b3a"/>
+    <path d="M22 33h20l6 11H16z" fill="#fff" stroke="#1b1b3a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M24.5 36.5h15l3 5.5h-21z" fill="#1b1b3a"/>
+    <rect x="12" y="43" width="40" height="14" rx="5" fill="#fff" stroke="#1b1b3a" stroke-width="3"/>
+    <rect x="15" y="47" width="34" height="4" rx="2" fill="#ff2e4d"/>
+  </g>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#1b1b3a" stroke-width="4"/>
+</svg>
