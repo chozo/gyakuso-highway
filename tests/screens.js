@@ -613,7 +613,9 @@ async function rampV9(browser) {
   for (const q of onScreen.filter((q) => q.za < 30)) heads.push(await regionColor(page, buf0, box, [q.head.fx - 0.004, q.head.fy - 0.002, q.head.fx + 0.004, q.head.fy + 0.002]));
   check(`v9: the two nearest arrows' heads read white on the dark ramp surface (pixel check: ${heads.map((c) => c.lum).join(', ')})`, heads.length >= 2 && heads.every((c) => c.lum > 190), heads);
   // 標識（SA 名の看板）が画面に入っていて、緑の板
-  const signP = await page.evaluate(() => { const G = window.GLogic, s = window.__game.state(), M = G.CFG.M_PER_KM; const b = G.rampSigns(s).find((p) => p.mat === 'rampSaSign'); return Object.assign({ text: b.text }, window.__game.debug.project(b.x, b.y + b.sy * 0.25, -((b.d - s.pos) * M + b.a))); });
+  // 色は文字の掛からない緑の地（「入口」の行の左の余白、テクスチャの x≈100/512・y≈240/300。板の y は下端）で測る。
+  // 文字の上で測ると、system-ui の太さが環境で違うため白の割合が変わり、判定が揺れる
+  const signP = await page.evaluate(() => { const G = window.GLogic, s = window.__game.state(), M = G.CFG.M_PER_KM; const b = G.rampSigns(s).find((p) => p.mat === 'rampSaSign'); return Object.assign({ text: b.text }, window.__game.debug.project(b.x - b.sx * 0.3, b.y + b.sy * 0.2, -((b.d - s.pos) * M + b.a))); });
   const signC = await regionColor(page, buf0, box, [signP.fx - 0.01, signP.fy - 0.006, signP.fx + 0.01, signP.fy + 0.006]);
   check(`v9: SA entrance sign "${signP.text} 入口" visible on screen (at ${(signP.fx * 100).toFixed(0)}%, ${(signP.fy * 100).toFixed(0)}%; green ${signC.r},${signC.g},${signC.b})`, signP.text === sa && signP.fx > 0 && signP.fx < 1 && signP.fy > 0.15 && signP.fy < 0.8 && signC.g > signC.r + 40 && signC.g > signC.b, { signP, signC });
   const logic = au.logic;
@@ -755,7 +757,7 @@ async function contactSheet(browser, items, outBase, cols) {
     check('title: bright daylight scene in the upper third (not night/dusk)', titleScene.lum > 120 && titleScene.b > titleScene.r, titleScene);
     check('title shows version v9', (await page.textContent('#ver')).trim() === 'v9');
     const titleText = await page.textContent('#title');
-    check('title shows game name', titleText.includes('逆走ドライバー、') && titleText.includes('ぶつかるまで'));
+    check('title shows game name', titleText.includes('SAで出口間違えた！') && titleText.includes('逆走ハイウェイ'));
     check('title explains "can\'t stop"', titleText.includes('止まれない'));
     check('title shows drag control + best', titleText.includes('ドラッグ') && /ベスト \d+\.\d km/.test(titleText));
     check('title phase', (await st(page)).phase === 'title');
