@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#4a90e2">
+<title>逆走ドライバー、ぶつかるまで</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+  body { display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; color: #fff; }
+  #wrap { position: relative; height: min(100dvh, 177.78vw); aspect-ratio: 9 / 16; overflow: hidden; background: #8cc0ee;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; container-type: size; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---- HUD ---- */
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+  #hudTop { position: absolute; left: 3cqw; right: 3cqw; top: 2cqh; display: flex; justify-content: space-between; align-items: flex-start; }
+  #distBox { text-shadow: 0 0.3cqh 0.8cqh #000; }
+  #distBox .lbl { font-size: 1.6cqh; opacity: .85; letter-spacing: .1em; }
+  #dist { font-size: 5.2cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  #dist small { font-size: 2.2cqh; margin-left: .3em; font-weight: 700; }
+  #speedRow { margin-top: .6cqh; display: flex; gap: 1.2cqw; align-items: center; font-size: 1.9cqh; font-weight: 700; }
+  #hwname { background: #0a6b3a; border: .25cqh solid #fff; border-radius: .8cqh; padding: .1cqh 1.4cqw; font-size: 1.6cqh; }
+  #rightCol { display: flex; flex-direction: column; align-items: flex-end; gap: .8cqh; }
+  #mute { pointer-events: auto; font-size: 1.6cqh; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); border: .2cqh solid rgba(255,255,255,.7);
+    border-radius: 2cqh; padding: .6cqh 2.6cqw; }
+  #dmg { background: rgba(0,0,0,.55); border-radius: 1cqh; padding: .6cqh 2cqw; font-size: 1.5cqh; text-align: right; }
+  #dmgBar { display: flex; gap: .6cqw; margin: .4cqh 0; justify-content: flex-end; }
+  #dmgBar i { display: block; width: 5cqw; height: 1.2cqh; border-radius: .3cqh; background: #3ad16b; }
+  #dmgBar i.hit { background: #e0402a; box-shadow: 0 0 1cqh #ff5a3a; }
+  #dmgTxt { font-weight: 800; }
+
+  /* JCT 標識（緑の高速標識風） */
+  #sign { position: absolute; left: 4cqw; right: 4cqw; top: 19.5cqh; background: #0b6e3c; border: .5cqh solid #fff; border-radius: 1.4cqh;
+    box-shadow: 0 0 0 .4cqh #0b6e3c, 0 1cqh 3cqh rgba(0,0,0,.6); padding: 1cqh 2.5cqw 1.3cqh; }
+  #signHead { display: flex; justify-content: space-between; font-size: 1.8cqh; font-weight: 800; border-bottom: .25cqh solid rgba(255,255,255,.8); padding-bottom: .5cqh; }
+  #signHead span:last-child { color: #ffe066; font-variant-numeric: tabular-nums; }
+  #signBody { display: flex; gap: 2cqw; margin-top: .9cqh; }
+  .dest { flex: 1; border-radius: .8cqh; padding: .7cqh 1.5cqw; border: .3cqh solid transparent; }
+  .dest .arrow { font-size: 3.4cqh; font-weight: 900; line-height: 1; }
+  .dest .name { font-size: 2.05cqh; font-weight: 800; line-height: 1.25; }
+  .dest .route { font-size: 1.3cqh; opacity: .85; }
+  .dest.r { text-align: right; }
+  .dest.sel { border-color: #ffe066; background: rgba(255,255,255,.12); }
+  #signFoot { margin-top: .6cqh; font-size: 1.35cqh; text-align: center; opacity: .9; }
+  /* v4: ランドマーク（SA/PA・IC・通過する JCT）と長いトンネルの小さな標識 */
+  #nodeChip { position: absolute; left: 3cqw; top: 17.2cqh; display: flex; align-items: center; gap: 1.6cqw; background: #0b6e3c; border: .3cqh solid #fff; border-radius: .8cqh;
+    padding: .35cqh 2.2cqw; font-size: 1.75cqh; font-weight: 800; box-shadow: 0 .6cqh 1.6cqh rgba(0,0,0,.45); white-space: nowrap; }
+  #nodeChip.tun { background: #2b2b2b; border-color: #ffb050; }
+  #nodeChip .k { color: #ffe066; font-variant-numeric: tabular-nums; }
+  #nodeChip .t { font-size: 1.3cqh; opacity: .85; }
+
+  #vms { position: absolute; left: 50%; transform: translateX(-50%); top: 13.6cqh; background: #111; border: .3cqh solid #555; border-radius: .6cqh;
+    color: #ffa31a; font-weight: 900; font-size: 2.1cqh; padding: .4cqh 3cqw; letter-spacing: .15em; text-shadow: 0 0 1cqh #ff8a00; white-space: nowrap; }
+  /* v8: お知らせ（路線入場・乗り継ぎ・パトカー・報道ヘリ）は画面上部のバナーに出す。HUD の行（〜14.3cqh）のすぐ下、小さな標識 #nodeChip（17.2cqh〜）の上の
+     1行（14.45〜約17.1cqh）。画面中央（道路と対向車）には重ねない。タップを妨げない。
+     同じ位置にある電光掲示板の帯（#vms。道路上の掲示板と同じ文言）だけは、バナーの表示中に一時的に隠す */
+  #banner { position: absolute; left: 3cqw; right: 3cqw; top: 14.45cqh; box-sizing: border-box; pointer-events: none; text-align: center; white-space: nowrap; overflow: hidden;
+    font-size: 2.2cqh; font-weight: 900; line-height: 1; padding: 0 2cqw; color: #fff; background: rgba(8,12,24,.8); border: .2cqh solid #ffe066; border-radius: .8cqh;
+    text-shadow: 0 .15cqh .5cqh #000; box-shadow: 0 .4cqh 1.2cqh rgba(0,0,0,.4); }
+  /* 衝突の瞬間の表示（ゴツン！ など）は v7 のまま中央 */
+  #toast { position: absolute; left: 0; right: 0; top: 42cqh; text-align: center; font-size: 2.6cqh; font-weight: 900; text-shadow: 0 .3cqh 1cqh #000, 0 0 2cqh #000; }
+  #flash { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
+  #siren { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  #hint { position: absolute; left: 0; right: 0; bottom: 6cqh; text-align: center; font-size: 1.9cqh; font-weight: 700; text-shadow: 0 .3cqh .8cqh #000; }
+
+  /* ---- 画面 ---- */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 6cqw; box-sizing: border-box; }
+  #title { background: linear-gradient(180deg, rgba(10,40,90,.12) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,.08) 60%, rgba(8,14,30,.62) 100%); text-shadow: 0 .2cqh .6cqh rgba(0,0,0,.75); }
+  .ver { position: absolute; right: 3cqw; top: 3.4cqh; font-size: 1.6cqh; font-weight: 900; color: #111; background: #fff; border-radius: .6cqh; padding: .1cqh 1.6cqw; letter-spacing: .05em; text-shadow: none; }
+  .tape { position: absolute; left: 0; right: 0; height: 2.2cqh; background: repeating-linear-gradient(-45deg, #ffcc00 0 2cqh, #111 2cqh 4cqh); }
+  .tape.t { top: 0; } .tape.b { bottom: 0; }
+  .warnTag { font-size: 1.7cqh; font-weight: 900; color: #111; background: #ffcc00; padding: .3cqh 2cqw; border-radius: .5cqh; letter-spacing: .2em; }
+  h1 { margin: 1.6cqh 0 0; text-align: center; font-size: 5.6cqh; line-height: 1.15; font-weight: 900; letter-spacing: .02em;
+    text-shadow: .25cqh 0 0 #111, -.25cqh 0 0 #111, 0 .25cqh 0 #111, 0 -.25cqh 0 #111, .55cqh .55cqh 0 #c8102e, 0 0 2cqh rgba(0,0,0,.5); }
+  h1 .s { display: block; font-size: 4.4cqh; color: #ffe066; }
+  .lead { margin-top: 2.2cqh; background: rgba(0,0,0,.6); border-left: .6cqh solid #ffcc00; padding: 1.4cqh 3.5cqw; font-size: 1.85cqh; line-height: 1.6; border-radius: .6cqh; }
+  .lead b { color: #ffe066; }
+  .howto { margin-top: 1.6cqh; font-size: 1.7cqh; line-height: 1.6; text-align: center; background: rgba(0,0,0,.45); border-radius: .8cqh; padding: .6cqh 3cqw; }
+  .howto .k { display: inline-block; border: .2cqh solid #fff; border-radius: .6cqh; padding: 0 1.5cqw; margin: 0 .5cqw; font-weight: 800; }
+  .bigBtn { margin-top: 2.6cqh; font-size: 2.8cqh; font-weight: 900; color: #fff; background: #0b6e3c; border: .5cqh solid #fff; border-radius: 1.4cqh;
+    padding: 1.2cqh 9cqw; box-shadow: 0 0 0 .4cqh #0b6e3c, 0 1cqh 2cqh rgba(0,0,0,.5); letter-spacing: .08em; }
+  .bigBtn:active { transform: translateY(.3cqh); }
+  .subBtn { margin-top: 1.4cqh; font-size: 1.8cqh; font-weight: 700; color: #fff; background: rgba(0,0,0,.5); border: .25cqh solid rgba(255,255,255,.7); border-radius: 1cqh; padding: .8cqh 6cqw; }
+  .best { margin-top: 1.8cqh; font-size: 1.8cqh; font-weight: 700; }
+
+  #result { background: rgba(6,7,16,.9); justify-content: flex-start; padding-top: 6cqh; }
+  #result .cap { font-size: 1.8cqh; letter-spacing: .3em; opacity: .85; }
+  #resDist { font-size: 9cqh; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: .4cqh .4cqh 0 #c8102e; }
+  #resDist small { font-size: 3.2cqh; margin-left: .2em; }
+  /* v6: 称号（スコアのすぐ下に大きく） */
+  #resTitle { margin-top: .8cqh; display: flex; align-items: center; gap: 2cqw; padding: .6cqh 4cqw; border: .35cqh solid #ffe066; border-radius: 1.2cqh;
+    background: linear-gradient(180deg, rgba(200,16,46,.55), rgba(120,8,28,.55)); box-shadow: 0 .6cqh 1.6cqh rgba(0,0,0,.45); }
+  #resTitle .lbl { font-size: 1.6cqh; font-weight: 800; color: #111; background: #ffe066; border-radius: .5cqh; padding: .1cqh 1.6cqw; letter-spacing: .1em; }
+  #resTitleName { font-size: 3.6cqh; font-weight: 900; color: #ffe066; letter-spacing: .04em; text-shadow: .3cqh .3cqh 0 #000; white-space: nowrap; }
+  #resBest { margin-top: .6cqh; font-size: 2cqh; font-weight: 800; min-height: 2.6cqh; }
+  #resBest.new { color: #111; background: #ffe066; padding: .2cqh 3cqw; border-radius: .6cqh; }
+  #routeTitle { margin-top: 2.2cqh; align-self: flex-start; font-size: 1.8cqh; font-weight: 800; color: #9fe3b8; }
+  #route { list-style: none; margin: 1cqh 0 0; padding: 0 0 0 1cqw; align-self: stretch; max-height: 40cqh; overflow-y: auto; }
+  #route li { position: relative; padding: .5cqh 0 1.1cqh 5cqw; font-size: 1.75cqh; line-height: 1.4; }
+  #route li::before { content: ""; position: absolute; left: .9cqw; top: 1.2cqh; width: 2cqw; height: 2cqw; border-radius: 50%; background: #0b6e3c; border: .25cqh solid #fff; }
+  #route li::after { content: ""; position: absolute; left: 1.95cqw; top: 2.6cqh; bottom: -.4cqh; width: .5cqw; background: rgba(255,255,255,.35); }
+  #route li:last-child::after { display: none; }
+  #route li.end::before { background: #c8102e; }
+  #route .km { display: inline-block; min-width: 9cqw; font-weight: 800; color: #ffe066; font-variant-numeric: tabular-nums; }
+  #route .jn { font-size: 1.4cqh; opacity: .8; display: block; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="siren"></div>
+  <div id="flash"></div>
+
+  <div id="hud" class="hidden">
+    <div id="hudTop">
+      <div id="distBox">
+        <div class="lbl">逆走距離</div>
+        <div id="dist">0.0<small>km</small></div>
+        <div id="speedRow"><span id="speed">80 km/h</span><span id="hwname">東名高速</span></div>
+      </div>
+      <div id="rightCol">
+        <button id="mute" type="button">音 ON</button>
+        <div id="dmg">車体
+          <div id="dmgBar"><i></i><i></i><i></i></div>
+          <span id="dmgTxt">無傷</span>
+        </div>
+      </div>
+    </div>
+    <div id="vms" class="hidden">逆走車あり　注意</div>
+    <div id="sign" class="hidden">
+      <div id="signHead"><span id="signName">JCT</span><span id="signDist">0.6km</span></div>
+      <div id="signBody">
+        <div class="dest l" id="destL"><div class="arrow">←</div><div class="name" id="destLName"></div><div class="route">左に寄る</div></div>
+        <div class="dest r" id="destR"><div class="arrow">→</div><div class="name" id="destRName"></div><div class="route">右に寄る</div></div>
+      </div>
+      <div id="signFoot">分岐の瞬間に、左右どちら側にいるかで進路が決まる</div>
+    </div>
+    <div id="nodeChip" class="hidden"><span class="t" id="nodeKind">次</span><span id="nodeName"></span><span class="k" id="nodeDist"></span></div>
+    <div id="banner" class="hidden" role="status"></div>
+    <div id="toast"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="tape t"></div><div class="tape b"></div>
+    <div class="ver" id="ver">v9</div>
+    <div class="warnTag">逆走車あり 注意</div>
+    <h1>逆走ドライバー、<span class="s">ぶつかるまで</span></h1>
+    <div class="lead">SAで出口を間違えて、高速道路を<b>逆走中</b>。<br>止まったら追突されるので、<b>止まれない</b>。<br>対向車はパッシング（ライト点滅）しながら必死によけてくれる。<br>よける先を読んで、ぶつからない側へ。<br>3回ぶつかったら終わり。</div>
+    <div class="howto"><span class="k">ドラッグ</span>で左右に移動<br>JCTでは左右どちらに寄るかで乗り換え</div>
+    <button id="startBtn" class="bigBtn" type="button">逆走開始 ▶</button>
+    <div class="best" id="titleBest">ベスト 0.0 km</div>
+  </div>
+
+  <div id="result" class="screen hidden">
+    <div class="cap">逆走距離</div>
+    <div id="resDist">0.0<small>km</small></div>
+    <div id="resTitle"><span class="lbl">称号</span><span id="resTitleName"></span></div>
+    <div id="resBest"></div>
+    <div id="routeTitle">走行経路</div>
+    <ol id="route"></ol>
+    <button id="retryBtn" class="bigBtn" type="button">もう一度 ▶</button>
+    <button id="titleBtn" class="subBtn" type="button">タイトルへ</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  const G = window.GLogic;
+  const CFG = G.CFG;
+  const HW = G.HIGHWAYS;
+  const DEBUG = /[?&](debug|promo)/.test(location.search);
+  const rng = () => Math.random();
+  const $ = (id) => document.getElementById(id);
+  const clamp = G.clamp;
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  let S = G.createState(rng);
+  let manual = false;
+  // v7: 自車の見た目の確認用カメラ（?debug の carView() だけが使う）。[カメラ x（自車から）, y, z, 注視点 x（自車から）, y, z]
+  const CAR_VIEWS = { rearClose: [1.4, 2.0, 6.4, 0, 0.8, 0], front34: [-4.4, 2.1, -5.6, 0, 0.7, 0], side: [-7.6, 1.3, 0, 0, 0.75, 0] };
+  let carView = null;
+  let eventLog = [];
+  const fx = { shakeT: 0, flashT: 0, flashColor: '#fff', toastT: 0, toast: '', noticeT: 0, notice: '', heldL: false, heldR: false, overShown: false };
+
+  // ====================== 3D ======================
+  const wrap = $('wrap');
+  const canvas = $('cv');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(66, 9 / 16, 0.1, 700);
+  scene.fog = new THREE.Fog(0xc4dcef, 90, 420);
+
+  function resize() {
+    const r = wrap.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // v2: 昼間。空からの明るい環境光＋左上からの太陽（影は車の下の影で表す）
+  const hemi = new THREE.HemisphereLight(0xdfefff, 0x6a7a50, 1.5);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+  sun.position.set(-25, 50, 10);
+  scene.add(sun);
+
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const glowTex = canvasTex(128, 128, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.2, 'rgba(255,255,255,.8)');
+    r.addColorStop(0.5, 'rgba(255,255,255,.22)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+  const smokeTex = canvasTex(64, 64, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,.9)');
+    r.addColorStop(0.6, 'rgba(255,255,255,.35)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+  // パッシングの光（昼でも見えるよう、通常合成の白い芯＋光の筋）
+  const burstTex = canvasTex(256, 256, (g, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    g.save(); g.translate(cx, cy);
+    for (let i = 0; i < 12; i++) {
+      g.rotate(Math.PI / 6);
+      const len = i % 2 ? w * 0.36 : w * 0.5;
+      const lg = g.createLinearGradient(0, 0, len, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,.95)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg;
+      g.beginPath(); g.moveTo(0, -w * 0.018); g.lineTo(len, 0); g.lineTo(0, w * 0.018); g.closePath(); g.fill();
+    }
+    g.restore();
+    const r = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.16, 'rgba(255,255,250,1)');
+    r.addColorStop(0.3, 'rgba(255,250,220,.55)');
+    r.addColorStop(0.55, 'rgba(255,240,200,.12)');
+    r.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+  const shadowTex = canvasTex(64, 64, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.55, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.5, depthWrite: false });
+  function blobShadow(w, l) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMat);
+    m.scale.set(w * 1.35, 1, l * 1.12);
+    m.position.set(0.45, 0.02, -0.3); // 太陽が左上なので右下へ落ちる
+    m.renderOrder = 1;
+    return m;
+  }
+  const hatchTex = canvasTex(64, 256, (g, w, h) => {
+    g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#f2f2f2'; g.lineWidth = 10;
+    for (let y = -64; y < h + 64; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 40); g.stroke(); }
+    g.lineWidth = 6; g.strokeRect(3, 0, w - 6, h);
+  });
+  hatchTex.wrapT = THREE.RepeatWrapping;
+  const vmsTex = canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#444'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#ffa31a'; g.shadowColor = '#ff8a00'; g.shadowBlur = 14;
+    g.font = '900 60px system-ui, "Noto Sans CJK JP", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('逆走車あり', w / 2, h * 0.34);
+    g.fillText('注意', w / 2, h * 0.74);
+  });
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 512; signCanvas.height = 224;
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  function drawSignTex(j) {
+    const g = signCanvas.getContext('2d'), w = 512, h = 224;
+    g.fillStyle = '#0b6e3c'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#fff'; g.textBaseline = 'middle';
+    g.font = '800 30px system-ui, "Noto Sans CJK JP", sans-serif';
+    g.textAlign = 'center'; g.fillText(j.name, w / 2, 42);
+    g.fillRect(24, 64, w - 48, 4);
+    g.font = '900 52px system-ui, sans-serif';
+    g.textAlign = 'left'; g.fillText('←', 26, 110);
+    g.textAlign = 'right'; g.fillText('→', w - 26, 110);
+    // v4: 実在の方面名は長いので、半分の幅に収まらなければ「・」で2行に分け、それでも長ければ縮める
+    const fit = (text, x, align) => {
+      const maxW = w / 2 - 40;
+      let lines = [text];
+      g.font = '800 27px system-ui, "Noto Sans CJK JP", sans-serif';
+      if (g.measureText(text).width > maxW && text.includes('・')) { const k = text.indexOf('・'); lines = [text.slice(0, k), text.slice(k + 1)]; }
+      let size = 27;
+      while (size > 16 && Math.max(...lines.map((t) => { g.font = `800 ${size}px system-ui, "Noto Sans CJK JP", sans-serif`; return g.measureText(t).width; })) > maxW) size--;
+      g.font = `800 ${size}px system-ui, "Noto Sans CJK JP", sans-serif`;
+      g.textAlign = align;
+      if (lines.length === 1) g.fillText(lines[0], x, 170);
+      else { g.fillText(lines[0], x, 156); g.fillText(lines[1], x, 156 + size + 4); }
+    };
+    fit(j.left.label, 26, 'left');
+    fit(j.right.label, w - 26, 'right');
+    g.fillRect(w / 2 - 2, 78, 4, 120);
+    signTex.needsUpdate = true;
+  }
+  function skyTex(top, mid, bot) {
+    return canvasTex(8, 256, (g, w, h) => {
+      const r = g.createLinearGradient(0, 0, 0, h);
+      r.addColorStop(0, top); r.addColorStop(0.55, mid); r.addColorStop(1, bot);
+      g.fillStyle = r; g.fillRect(0, 0, w, h);
+    });
+  }
+  function windowTex() {
+    return canvasTex(64, 128, (g, w, h) => {
+      const base = ['#b8bec6', '#d6d0c4', '#9fb0c2'][Math.floor(Math.random() * 3)];
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      for (let y = 4; y < h; y += 8) for (let x = 4; x < w; x += 8) {
+        g.fillStyle = Math.random() < 0.8 ? '#4a6584' : '#8fb4d8'; g.fillRect(x, y, 5, 4);
+      }
+    });
+  }
+
+  // v2: どの高速も昼間（夕方・夜への移り変わりは無い）。暗いのはトンネルの中だけ
+  const THEMES = {
+    tomei: { sky: skyTex('#2a72d6', '#78b2ee', '#dcedfa'), fog: new THREE.Color(0xc4dcef), fogNear: 90, fogFar: 420, ground: 0x5f8f40,
+      hemiSky: 0xdfefff, hemiGround: 0x6a7a50, hemiI: 1.5, sunI: 1.6 },
+    shuto: { sky: skyTex('#3580dc', '#8cc0ee', '#e4eef6'), fog: new THREE.Color(0xccd8e4), fogNear: 70, fogFar: 340, ground: 0x8c8c88,
+      hemiSky: 0xe6eef8, hemiGround: 0x777066, hemiI: 1.45, sunI: 1.5 },
+    chuo: { sky: skyTex('#2370d4', '#6eaeea', '#d2e8f6'), fog: new THREE.Color(0xbcd4e6), fogNear: 80, fogFar: 380, ground: 0x4f8038,
+      hemiSky: 0xdcefff, hemiGround: 0x5a7046, hemiI: 1.5, sunI: 1.6 },
+  };
+  const TUNNEL_FOG = new THREE.Color(0x120c06);
+  const TUNNEL_HEMI = new THREE.Color(0xffa860);
+
+  // 空
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(1400, 520), new THREE.MeshBasicMaterial({ map: THEMES.tomei.sky, fog: false, depthWrite: false }));
+  sky.position.set(0, 150, -560);
+  scene.add(sky);
+
+  // 地面
+  const groundMat = new THREE.MeshLambertMaterial({ color: THEMES.tomei.ground });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900).rotateX(-Math.PI / 2), groundMat);
+  ground.position.set(0, -0.06, -300);
+  scene.add(ground);
+
+  // 道路
+  const ROAD_LEN = 440;
+  const roadMat = new THREE.MeshLambertMaterial({ color: 0x4a4c52 });
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(1, ROAD_LEN).rotateX(-Math.PI / 2), roadMat);
+  road.position.set(0, 0, 20 - ROAD_LEN / 2);
+  scene.add(road);
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xe8e8e8 });
+  const edgeL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, ROAD_LEN), lineMat);
+  const edgeR = edgeL.clone();
+  edgeL.position.set(0, 0.01, road.position.z); edgeR.position.copy(edgeL.position);
+  scene.add(edgeL, edgeR);
+  const DASH_N = 46, DASH_P = 10;
+  const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.02, 4), lineMat, DASH_N * 2);
+  scene.add(dashes);
+
+  // ガードレール / 首都高の壁 / 柱
+  const railMat = new THREE.MeshLambertMaterial({ color: 0xc9ccd2 });
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x6d6a66 });
+  const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, ROAD_LEN), railMat);
+  const railR = railL.clone();
+  const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.3, ROAD_LEN), wallMat);
+  const wallR = wallL.clone();
+  scene.add(railL, railR, wallL, wallR);
+  const POST_N = 60, POST_P = 6;
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), railMat, POST_N * 2);
+  scene.add(posts);
+
+  /** 路面の破線・ガードレールの支柱（一定間隔で繰り返す物）の z。ワールドの位置 pos に固定して流す */
+  function wrapZ(base, period) {
+    const m = (((base - G.worldPos(S) * CFG.M_PER_KM) % period) + period) % period;
+    return 20 - m;
+  }
+
+  // ---- v3: 景色・トンネル（ロジックの worldParts が返す部品を、そのままの大きさのメッシュで描く） ----
+  // メッシュの範囲 = ロジックの partBox（監査と同じもの）になるよう、単位形状を底面基準で作って拡大する
+  const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const unitHemi = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const unitCone7 = new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0);
+  const unitCone6 = new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0);
+  const unitArch = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
+  const spanShape = new THREE.Shape();
+  spanShape.moveTo(1, 0); spanShape.lineTo(1, 1); spanShape.lineTo(0, 1);
+  spanShape.absarc(0, 0, 1, Math.PI / 2, 0, true);
+  const unitSpan = new THREE.ExtrudeGeometry(spanShape, { depth: 1, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, -0.5);
+  const GEOM = { box: unitBox, hemi: unitHemi, cone: unitCone7, arch: unitArch, span: unitSpan };
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x777b82 });
+  const wtexs = [windowTex(), windowTex(), windowTex()];
+  const MATS = {
+    pole: poleMat,
+    lampHead: new THREE.MeshLambertMaterial({ color: 0xd8dce2 }), // 昼なので消灯した灯具
+    hill: new THREE.MeshLambertMaterial({ color: 0x5a8a45 }),
+    town0: new THREE.MeshLambertMaterial({ color: 0xe8e4dc }),
+    town1: new THREE.MeshLambertMaterial({ color: 0xc9d2dc }),
+    town2: new THREE.MeshLambertMaterial({ color: 0xd8c8b0 }),
+    tower0: new THREE.MeshLambertMaterial({ color: 0xffffff, map: wtexs[0] }),
+    tower1: new THREE.MeshLambertMaterial({ color: 0xffffff, map: wtexs[1] }),
+    tower2: new THREE.MeshLambertMaterial({ color: 0xffffff, map: wtexs[2] }),
+    mtn: new THREE.MeshLambertMaterial({ color: 0x4a7a4c }),
+    tree: new THREE.MeshLambertMaterial({ color: 0x2f5e2c }),
+    tunWall: new THREE.MeshLambertMaterial({ color: 0x7a7266, emissive: 0x2a1a08, side: THREE.DoubleSide }),
+    tunFloor: new THREE.MeshLambertMaterial({ color: 0x55575c }),
+    portal: new THREE.MeshLambertMaterial({ color: 0xa8a69c, side: THREE.DoubleSide }), // 坑口のコンクリート
+    tunMtn: new THREE.MeshLambertMaterial({ color: 0x467a3e }),                          // 坑口の上と左右の山
+  };
+  const partPools = new Map();   // "形|材質" → メッシュの配列
+  const activeParts = [];        // このフレームに使ったメッシュ（監査用に部品と組で持つ）
+  function partMesh(p, i) {
+    const geom = p.mat === 'tree' ? unitCone6 : GEOM[p.kind];
+    const key = (p.mat === 'tree' ? 'cone6' : p.kind) + '|' + p.mat;
+    let pool = partPools.get(key);
+    if (!pool) { pool = { list: [], used: 0 }; partPools.set(key, pool); }
+    let m = pool.list[pool.used];
+    if (!m) { m = new THREE.Mesh(geom, MATS[p.mat]); scene.add(m); pool.list.push(m); }
+    pool.used++;
+    return m;
+  }
+  const tunLampMat = new THREE.MeshBasicMaterial({ color: 0xffb050, fog: false });
+  const TUN_LAMP_N = 64;
+  const tunLamps = [0, 1, 2].map(() => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.12, 1.4), tunLampMat, TUN_LAMP_N); scene.add(m); return m; });
+  function drawWorldParts() {
+    for (const pool of partPools.values()) pool.used = 0;
+    activeParts.length = 0;
+    const parts = G.worldParts(S).filter((p) => !p.structure); // 門型は下で専用のメッシュで描く
+    const pos = G.worldPos(S);
+    let lampK = 0;
+    for (const p of parts) {
+      const m = partMesh(p);
+      m.visible = true;
+      m.position.set(p.x, p.y, -((p.d - pos) * CFG.M_PER_KM + (p.a || 0)));
+      m.scale.set(p.sx, p.sy, p.sz);
+      activeParts.push({ p, m });
+      if (p.part === 'arch' && lampK < tunLamps.length) {
+        // トンネルの照明（アーチの下、CLEAR_H より上）
+        const L = tunLamps[lampK++];
+        // 灯具は入口から 6m おき（左右交互）。v4: 長いトンネル（笹子・恵那山）でも暗くならないよう、カメラの少し後ろから先の分だけ置く（位置はワールドに固定）
+        const z0 = m.position.z + p.sz / 2;
+        const kMax = Math.floor((p.sz - 3) / 6);
+        const k0 = Math.max(0, Math.ceil((z0 - 3 - 24) / 6));
+        const ly = CFG.CLEAR_H + CFG.ARCH_H * 0.7;
+        for (let j = 0; j < TUN_LAMP_N; j++) {
+          const k = k0 + j;
+          if (k > kMax) { L.setMatrixAt(j, hidden); continue; }
+          tmpM.makeTranslation((k % 2 ? 1 : -1) * CFG.TUN_X * 0.55, ly, z0 - 3 - k * 6);
+          L.setMatrixAt(j, tmpM);
+        }
+        L.instanceMatrix.needsUpdate = true;
+        L.visible = true;
+      }
+    }
+    for (let i = lampK; i < tunLamps.length; i++) tunLamps[i].visible = false;
+    for (const pool of partPools.values()) for (let i = pool.used; i < pool.list.length; i++) pool.list[i].visible = false;
+  }
+
+  // JCT ガントリー＋導流帯（ゼブラ）
+  const gantry = new THREE.Group();
+  const gPostL = new THREE.Mesh(unitBox, poleMat);
+  const gPostR = gPostL.clone();
+  const gBeam = new THREE.Mesh(unitBox, poleMat);
+  const gSign = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: signTex, fog: false }));
+  gantry.add(gPostL, gPostR, gBeam, gSign);
+  scene.add(gantry);
+  const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 60).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: hatchTex, transparent: true, depthWrite: false }));
+  hatchTex.repeat.set(1, 8);
+  scene.add(hatch);
+  let signFor = null;
+
+  // 電光掲示板（門型）
+  const vmsPool = [0, 1].map(() => {
+    const g = new THREE.Group();
+    const pl = new THREE.Mesh(unitBox, poleMat);
+    const pr = pl.clone();
+    const beam = new THREE.Mesh(unitBox, poleMat);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: vmsTex, fog: false }));
+    g.add(pl, pr, beam, panel);
+    g.userData = { pl, pr, beam, panel };
+    scene.add(g);
+    return g;
+  });
+  /** 門型の柱・梁を寸法どおりに置く（柱は地面から。首都高は高架の下の地面から） */
+  function placeFrame(pl, pr, beam, D, gy) {
+    const top = D.beamY + D.beamH / 2;
+    for (const [m, sx] of [[pl, -1], [pr, 1]]) { m.position.set(sx * D.postX, gy, 0); m.scale.set(D.postW, top - gy, D.postW); }
+    beam.position.set(0, D.beamY - D.beamH / 2, 0); beam.scale.set(2 * D.postX, D.beamH, D.beamH);
+  }
+
+  // ---- v9: SA の入口ランプ（ワールドに固定した形を一度だけ作る。ローカルの z = -d × M_PER_KM、毎フレーム group を pos だけずらす） ----
+  const tmpM0 = new THREE.Matrix4();
+  const rampGroup = new THREE.Group();
+  scene.add(rampGroup);
+  const rampArrowMeshes = [];   // 監査用: [部品, メッシュ]
+  let rampSaFor = null;
+  const rampSaCanvas = document.createElement('canvas');
+  rampSaCanvas.width = 512; rampSaCanvas.height = 300;
+  const rampSaTex = new THREE.CanvasTexture(rampSaCanvas);
+  rampSaTex.colorSpace = THREE.SRGBColorSpace;
+  function drawRampSaTex(sa) {
+    const g = rampSaCanvas.getContext('2d'), w = 512, h = 300;
+    g.fillStyle = '#0b6e3c'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = 110;
+    g.font = `900 ${size}px system-ui, "Noto Sans CJK JP", sans-serif`;
+    while (size > 50 && g.measureText(sa).width > w - 60) { size -= 4; g.font = `900 ${size}px system-ui, "Noto Sans CJK JP", sans-serif`; }
+    g.fillText(sa, w / 2, 112);
+    g.fillRect(40, 182, w - 80, 5);
+    g.font = '900 66px system-ui, "Noto Sans CJK JP", sans-serif';
+    g.fillText('入口', w / 2, 240);
+    rampSaTex.needsUpdate = true;
+  }
+  const noEntryTex = canvasTex(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d61c1c'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.fillRect(w * 0.18, h * 0.42, w * 0.64, h * 0.16);
+  });
+  (function buildRamp() {
+    const M = CFG.M_PER_KM;
+    const smp = G.rampSamples(2);
+    const zl = (d) => -d * M;
+    /** 横に広がる帯（路面・白線）: 各点で中心からの横位置 [x0, x1] */
+    function flatRibbon(pts, x0f, x1f, y, mat) {
+      const pos = [], idx = [];
+      pts.forEach((q, i) => { pos.push(q.cx + x0f, y, zl(q.d), q.cx + x1f, y, zl(q.d)); if (i) { const a = 2 * (i - 1); idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); rampGroup.add(m); return m;
+    }
+    /** 縦の帯（ガードレール）: 中心から xo の位置に y0..y1 */
+    function wallRibbon(pts, xo, y0, y1, mat) {
+      const pos = [], idx = [];
+      pts.forEach((q, i) => { const x = q.cx + xo; pos.push(x, y0, zl(q.d), x, y1, zl(q.d)); if (i) { const a = 2 * (i - 1); idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); rampGroup.add(m); return m;
+    }
+    const surf = new THREE.MeshLambertMaterial({ color: 0x4a4c52, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const H = CFG.RAMP_HALF, LW = CFG.RAMP_LANE_W / 2, RX = CFG.RAMP_RAIL_X;
+    flatRibbon(smp, -H, H, 0.004, surf);
+    const left = smp.filter((q) => q.left);
+    const lineM = new THREE.MeshBasicMaterial({ color: 0xe8e8e8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    flatRibbon(left, -LW - 0.08, -LW + 0.08, 0.012, lineM);
+    flatRibbon(left, LW - 0.08, LW + 0.08, 0.012, lineM);
+    const rmat = new THREE.MeshLambertMaterial({ color: 0xc9ccd2, side: THREE.DoubleSide });
+    wallRibbon(left, -RX, 0.49, 0.81, rmat);
+    wallRibbon(smp.filter((q) => q.right), RX, 0.49, 0.81, rmat);
+    // ガードレールの支柱（4m おき）
+    const postPts = [];
+    for (let i = 0; i < smp.length; i += 2) { if (smp[i].right) postPts.push([smp[i].cx + RX, zl(smp[i].d)]); if (smp[i].left) postPts.push([smp[i].cx - RX, zl(smp[i].d)]); }
+    const rposts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), rmat, postPts.length);
+    postPts.forEach(([x, z], i) => { tmpM0.makeTranslation(x, 0.35, z); rposts.setMatrixAt(i, tmpM0); });
+    rampGroup.add(rposts);
+    // 路面の矢印（先端 = ローカルの +y → 寝かせて -z → dir の向きへ回す）。どれもプレイヤーの方を向く
+    const L = CFG.RAMP_ARROW_LEN, W = CFG.RAMP_ARROW_W, sw = 0.36, headL = 1.9;
+    const shp = new THREE.Shape();
+    shp.moveTo(-sw / 2, -L / 2); shp.lineTo(sw / 2, -L / 2); shp.lineTo(sw / 2, L / 2 - headL); shp.lineTo(W / 2, L / 2 - headL);
+    shp.lineTo(0, L / 2); shp.lineTo(-W / 2, L / 2 - headL); shp.lineTo(-sw / 2, L / 2 - headL); shp.closePath();
+    const arrowGeo = new THREE.ShapeGeometry(shp).rotateX(-Math.PI / 2);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xf4f4f4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    for (const a of G.rampArrows()) {
+      const m = new THREE.Mesh(arrowGeo, arrowMat);
+      m.position.set(a.x, a.y, zl(a.d));
+      m.rotation.y = Math.atan2(-a.dir[0], a.dir[1]);
+      rampGroup.add(m);
+      rampArrowMeshes.push([a, m]);
+    }
+    // 標識（SA 名の看板・進入禁止）。板はプレイヤーの方（+z）を向く
+    const signMats = {
+      rampSaSign: new THREE.MeshBasicMaterial({ map: rampSaTex }),
+      rampNoEntry: new THREE.MeshBasicMaterial({ map: noEntryTex, transparent: true, alphaTest: 0.5 }),
+    };
+    const backMat = new THREE.MeshLambertMaterial({ color: 0x8a8e94 });
+    for (const p of G.rampSigns({ sa: '' })) {
+      const z = zl(p.d) - (p.a || 0);
+      if (!p.board) { const m = new THREE.Mesh(unitBox, poleMat); m.position.set(p.x, p.y, z); m.scale.set(p.sx, p.sy, p.sz); rampGroup.add(m); continue; }
+      if (p.mat === 'rampSaSign') { const b = new THREE.Mesh(unitBox, backMat); b.position.set(p.x, p.y, z - 0.02); b.scale.set(p.sx + 0.1, p.sy + 0.1, p.sz); rampGroup.add(b); }
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(p.sx, p.sy), signMats[p.mat]);
+      face.position.set(p.x, p.y + p.sy / 2, z + p.sz / 2 + 0.01);
+      rampGroup.add(face);
+    }
+  })();
+  const railR2 = railR.clone();
+  scene.add(railR2);
+  /** v9: ランプの位置合わせ。見える間だけ表示し、本線の右のガードレールを合流する所だけ切る（2本に分ける） */
+  function placeRamp(half) {
+    const pos = G.worldPos(S), M = CFG.M_PER_KM;
+    const show = S.phase !== 'title' && pos < 0.15;
+    rampGroup.visible = show;
+    if (show) {
+      rampGroup.position.z = pos * M;
+      if (rampSaFor !== S.sa) { drawRampSaTex(S.sa); rampSaFor = S.sa; }
+    }
+    const zNear = 20, zFar = 20 - ROAD_LEN;
+    const segs = show ? [[-(CFG.RAMP_GAP_D - pos) * M, zNear], [zFar, -(CFG.RAMP_RR_D - pos) * M]] : [[zFar, zNear], [0, 0]];
+    [railR, railR2].forEach((m, i) => {
+      const a = Math.max(zFar, segs[i][0]), b = Math.min(zNear, segs[i][1]);
+      m.visible = b - a > 0.01;
+      m.scale.z = Math.max(1e-3, (b - a) / ROAD_LEN);
+      m.position.set(half + CFG.RAIL_OFF, 0.65, (a + b) / 2);
+    });
+    return show ? [-(CFG.RAMP_RR_D - pos) * M, -(CFG.RAMP_GAP_D - pos) * M] : null; // 本線の右のガードレールが無い z の範囲 [奥, 手前]
+  }
+
+  // パトカー（路肩）
+  function makePolice() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.7, 4.5), new THREE.MeshLambertMaterial({ color: 0x111111 }));
+    body.position.y = 0.55;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 2.2), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }));
+    top.position.set(0, 1.15, -0.2);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.4, 2.2), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }));
+    door.position.set(0, 0.6, 0);
+    const red = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff2020, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    red.position.set(0, 1.6, -0.2);
+    g.add(body, top, door, red);
+    g.userData = { red };
+    scene.add(g);
+    return g;
+  }
+  const police = [makePolice(), makePolice(), makePolice()];
+
+  // 報道ヘリのサーチライト
+  const heliLight = new THREE.Mesh(new THREE.CircleGeometry(4.5, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: glowTex, color: 0xfff6d0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  heliLight.position.y = 0.03;
+  scene.add(heliLight);
+
+  // ---- 車 ----
+  const PALETTE = [0xdcdde2, 0x2b4f8f, 0x9a2228, 0x26282e, 0xc9b27a, 0x3f6f4f].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+  const glassMat = new THREE.MeshLambertMaterial({ color: 0x1a2230 });
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+  const truckBoxMat = new THREE.MeshLambertMaterial({ color: 0xb9bec6 });
+  const tireMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+  function glowSprite(color, s) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    sp.scale.set(s, s, 1);
+    return sp;
+  }
+  function makeCarMesh(type) {
+    const g = new THREE.Group();
+    const T = G.CAR_TYPES[type];
+    let frontZ, hy, hx;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), PALETTE[0]);
+    if (type === 'truck') {
+      const cab = body;
+      cab.scale.set(T.w, 2.4, 2.3);
+      cab.position.set(0, 1.55, T.l / 2 - 1.15);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(T.w * 0.92, 0.9, 0.05), glassMat);
+      glass.position.set(0, 2.1, T.l / 2 + 0.01);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(T.w, 3.0, T.l - 2.6), truckBoxMat);
+      box.position.set(0, 1.9, -1.3);
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(T.w * 0.9, 0.5, T.l), tireMat);
+      chassis.position.y = 0.4;
+      g.add(cab, glass, box, chassis);
+      for (let i = 0; i < 4; i++) {
+        const m = glowSprite(0xffa020, 0.7);
+        m.position.set(-0.9 + i * 0.6, 2.85, T.l / 2 + 0.05);
+        g.add(m);
+      }
+      frontZ = T.l / 2; hy = 0.75; hx = 0.95;
+    } else {
+      body.scale.set(T.w, 0.7, T.l);
+      body.position.y = 0.6;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(T.w * 0.84, 0.55, 2.1), glassMat);
+      cabin.position.set(0, 1.2, -0.35);
+      g.add(body, cabin);
+      frontZ = T.l / 2; hy = 0.62; hx = 0.6;
+    }
+    const heads = [-1, 1].map((sx) => {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.05), headMat);
+      h.position.set(sx * hx, hy, frontZ + 0.02);
+      const gl = glowSprite(0xfff4d8, 1.4);
+      gl.position.set(sx * hx, hy, frontZ + 0.25);
+      g.add(h, gl);
+      return gl;
+    });
+    const flare = glowSprite(0xfffbe8, 6);
+    flare.position.set(0, hy + 0.1, frontZ + 0.6);
+    // 昼でも見える白い光（通常合成なので明るい背景に埋もれない）
+    const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: burstTex, color: 0xffffff, transparent: true, depthWrite: false, fog: false }));
+    burst.position.set(0, hy + 0.15, frontZ + 0.8);
+    burst.renderOrder = 3;
+    const shadow = blobShadow(T.w, T.l);
+    g.add(flare, burst, shadow);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0xfff0c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pool.position.set(0, 0.03, frontZ + 6);
+    pool.scale.set(4, 1, 12);
+    g.add(pool);
+    g.userData = { type, body, heads, flare, burst, shadow, pool };
+    scene.add(g);
+    return g;
+  }
+  const carMeshes = new Map();
+  const carPool = { early: [], late: [], truck: [] };
+  function syncCars() {
+    const seen = new Set();
+    for (const c of S.cars) {
+      seen.add(c.id);
+      let m = carMeshes.get(c.id);
+      if (!m) {
+        m = carPool[c.type].pop() || makeCarMesh(c.type);
+        m.visible = true;
+        if (c.type !== 'truck') m.userData.body.material = PALETTE[c.color];
+        else m.userData.body.material = PALETTE[(c.color + 2) % 6];
+        carMeshes.set(c.id, m);
+      }
+      const ud = m.userData;
+      m.position.set(c.x, c.hit ? 0.15 : 0, -c.z); // 蛇行はロジック側の x に含まれる
+      m.rotation.y = c.yaw;
+      m.rotation.z = c.hit ? Math.sin(c.spin) * 0.15 : 0;
+      // ライト: 昼なので普段は控えめ。パッシング中は明滅＋大きな光（白い芯と光の筋で昼でも目立つ）
+      const lit = c.flashing ? (c.flashOn ? 1 : 0.05) : 0.12;
+      const far = Math.min(2.2, 1 + Math.max(0, c.z) / 80); // 遠くでも点滅が読めるように
+      for (const h of ud.heads) { const s = (0.9 + lit * 2.2) * far; h.scale.set(s, s, 1); h.material.opacity = 0.45 + 0.55 * lit; }
+      const fs = c.flashOn ? (c.type === 'late' ? 7 : 5.5) * far * clamp(c.z / 60, 0.5, 1) : 0.01;
+      ud.flare.scale.set(fs, fs * 0.75, 1);
+      ud.flare.material.opacity = c.flashOn ? 0.9 : 0;
+      const near = clamp(c.z / 60, 0.45, 1); // 近い車は光で車体が隠れないよう小さめに
+      const bs = c.flashOn ? (c.type === 'late' ? 6.5 : 5.2) * far * near : 0.01;
+      ud.burst.scale.set(bs, bs, 1);
+      ud.burst.material.opacity = c.flashOn ? 1 : 0;
+      ud.burst.material.rotation = c.age * 0.6;
+      ud.pool.material.opacity = c.flashOn ? 0.35 : 0.04;
+      ud.shadow.visible = !c.hit || c.spin < 1;
+    }
+    for (const [id, m] of carMeshes) {
+      if (!seen.has(id)) { m.visible = false; carPool[m.userData.type].push(m); carMeshes.delete(id); }
+    }
+  }
+
+  // 自車（v7: 白いプリウス風のリフトバック。後ろから見る。前は -z、後ろは +z）
+  // 占有範囲は v6 と同じ: 車体 幅1.8 × 長さ4.2（タイヤ・ミラーを含めて |x| ≤ 0.975）。当たり判定はロジック側の PLAYER_W/L のまま
+  const player = new THREE.Group();
+  const P_WHITE = [0xeceeec, 0xd2d3cf, 0xb3b1aa]; // ダメージ 0/1/2（プラチナホワイトパール風 → 汚れ・くすみ）
+  const pBodyMat = new THREE.MeshLambertMaterial({ color: P_WHITE[0], flatShading: true });
+  const pGlassMat = new THREE.MeshLambertMaterial({ color: 0x1b2430, flatShading: true }); // 濃いスモーク
+  const pBlackMat = new THREE.MeshLambertMaterial({ color: 0x1b1c1f, flatShading: true }); // 樹脂の黒（下部バンパー・ガーニッシュ）
+  const pLampMat = new THREE.MeshBasicMaterial({ color: 0xe8f2ff }); // 細いヘッドライト・デイライト
+  /** 側面の形 pts（[z, y] の折れ線）を幅 w で横に押し出す。shape(x, y, z) で頂点を寄せて、平面の分割と傾斜で形を作る */
+  function sideExtrude(pts, w, mat, shape) {
+    const s = new THREE.Shape();
+    pts.forEach(([z, y], i) => (i ? s.lineTo(z, y) : s.moveTo(z, y)));
+    const geo = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
+    geo.translate(0, 0, -w / 2);
+    geo.rotateY(-Math.PI / 2); // 形の横軸 → 車の前後（z）、押し出し → 車幅（x）
+    if (shape) {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * shape(p.getY(i), p.getZ(i)));
+      geo.computeVertexNormals();
+    }
+    return new THREE.Mesh(geo, mat);
+  }
+  // 下半分の車体: 低いノーズからボンネット、ベルトラインまで一直線に上がるくさび形。後ろは短く切り立ったハッチ（上端にダックテール、テール帯の下に段差）
+  const pBody = sideExtrude([
+    [-2.1, 0.34], [-2.1, 0.5], [-2.07, 0.6], [-1.86, 0.68], [-0.95, 0.88], // ノーズ → ボンネット → カウル
+    [1.9, 1.02], [2.1, 1.05], [2.08, 0.99], // ベルトライン → ダックテールの張り出し
+    [2.08, 0.82], [2.02, 0.76], [2.02, 0.52], [1.96, 0.34], // テール帯 → テールゲート下部の段差
+  ], 1.8, pBodyMat, (y, z) => {
+    let k = 1;
+    if (y > 0.7) k -= 0.07 * Math.min(1, (y - 0.7) / 0.35); // 肩を少し絞る
+    if (z < -1.6) k -= 0.16 * Math.min(1, (-1.6 - z) / 0.5); // ノーズは丸く細く
+    if (z > 1.95) k -= 0.04;
+    return k;
+  });
+  // キャビン（ガラス）: フロントガラスはボンネットの線のまま寝かせ、屋根の頂点は前寄り。後ろは大きく傾斜したリアガラスでダックテールまで降りる
+  const GH = [[-0.95, 0.88], [0.15, 1.42], [0.4, 1.47], [0.9, 1.43], [1.92, 1.04], [1.92, 1.0], [-0.95, 0.86]];
+  const taper = (y) => 1 - 0.2 * Math.max(0, (y - 0.88) / 0.6); // 上に行くほど細い（タンブルホーム）
+  const pCabin = sideExtrude(GH, 1.6, pGlassMat, (y) => taper(y));
+  // 屋根（白）とルーフスポイラー（屋根の後端の小さな張り出し）
+  const pRoof = sideExtrude([[0.1, 1.415], [0.4, 1.485], [0.92, 1.445], [0.95, 1.42], [0.4, 1.455], [0.12, 1.395]], 1.36, pBodyMat, (y) => taper(y) / 0.88 * 0.97);
+  const pSpoiler = sideExtrude([[0.86, 1.43], [1.12, 1.425], [1.1, 1.395], [0.9, 1.395]], 1.34, pBodyMat, (y) => taper(y) / 0.85 * 0.98);
+  player.add(pBody, pCabin, pRoof, pSpoiler);
+  // 後面: 一文字のテール帯（左右の2本で1本に見える。ブレーキで強く光る）＋黒いガーニッシュ、黒っぽい下部バンパー
+  const tailGarnish = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.13, 0.03), pBlackMat);
+  tailGarnish.position.set(0, 0.91, 2.085);
+  const tailBar = [-1, 1].map((sx) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 0.03), new THREE.MeshBasicMaterial({ color: 0xd8231a }));
+    m.position.set(sx * 0.43, 0.915, 2.1);
+    const end = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.22), m.material); // 角へ回り込む端
+    end.position.set(sx * 0.855, 0.915, 1.99);
+    player.add(m, end);
+    return m;
+  });
+  // 光: 左端・右端・中央（中央があるので後ろから一本の帯に見える）。tails[0]（左）はダメージ2で消える（v6 と同じ対応）
+  const tails = [-1, 1, 0].map((sx) => {
+    const gl = glowSprite(0xff3020, 1.1);
+    gl.position.set(sx * 0.62, 0.915, 2.28);
+    player.add(gl);
+    return gl;
+  });
+  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.24, 0.12), pBlackMat);
+  rearBumper.position.set(0, 0.45, 1.98);
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.1), pBlackMat);
+  diffuser.position.set(0, 0.32, 1.96);
+  player.add(tailGarnish, rearBumper, diffuser);
+  // 前面: 薄く鋭いヘッドライト（斜めの細い帯＋コの字のデイライト）、目立たないグリル、バンパー下部の開口
+  for (const sx of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.12), pLampMat);
+    hl.position.set(sx * 0.5, 0.645, -1.98); hl.rotation.set(0.35, 0, sx * -0.1);
+    const drlV = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.12, 0.04), pLampMat);
+    drlV.position.set(sx * 0.73, 0.57, -2.07);
+    const drlL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.04), pLampMat);
+    drlL.position.set(sx * 0.65, 0.52, -2.08);
+    player.add(hl, drlV, drlL);
+  }
+  const intake = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.15, 0.04), pBlackMat);
+  intake.position.set(0, 0.42, -2.09);
+  const chin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.06), pBlackMat);
+  chin.position.set(0, 0.33, -2.06);
+  // 側面: 黒いサイドシル、ドアミラー、ホイールアーチ
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 2.0), pBlackMat);
+  sill.position.set(0, 0.38, 0);
+  player.add(intake, chin, sill);
+  for (const sx of [-1, 1]) {
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.16), pBodyMat);
+    mir.position.set(sx * 0.9, 0.96, -0.72);
+    player.add(mir);
+  }
+  // ホイール: 黒系のシンプルなもの（タイヤ＋暗いグレーのディスク）。アーチは暗い円で表す
+  const wheelGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.02, 10).rotateZ(Math.PI / 2);
+  const archGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.02, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2); // 上半分の半円（側面に立てる）
+  const hubMat = new THREE.MeshLambertMaterial({ color: 0x2c2e33, flatShading: true });
+  for (const [x, z] of [[-0.8, -1.3], [0.8, -1.3], [-0.8, 1.3], [0.8, 1.3]]) {
+    const t = new THREE.Mesh(wheelGeo, tireMat);
+    t.position.set(x, 0.33, z);
+    const hub = new THREE.Mesh(hubGeo, hubMat);
+    hub.position.set(x + Math.sign(x) * 0.125, 0.33, z);
+    const arch = new THREE.Mesh(archGeo, pBlackMat);
+    arch.position.set(Math.sign(x) * 0.905, 0.33, z);
+    player.add(t, hub, arch);
+  }
+  // 傷: へこんだボンネット、外れかけのバンパー（白い車体に合わせた暗い灰色）
+  const dentMat = new THREE.MeshLambertMaterial({ color: 0x55575c });
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 1.0), dentMat);
+  hood.position.set(0.1, 0.82, -1.45); hood.rotation.set(0.42, 0.1, 0.12);
+  const dent2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 1.3), dentMat);
+  dent2.position.set(-0.9, 0.64, -0.6); dent2.rotation.y = 0.2;
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 0.18), new THREE.MeshLambertMaterial({ color: 0x333333 }));
+  bumper.position.set(0.25, 0.3, 2.2); bumper.rotation.z = 0.32;
+  player.add(hood, dent2, bumper, blobShadow(1.8, 4.2));
+  scene.add(player);
+
+  // 煙
+  const smoke = [];
+  for (let i = 0; i < 70; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0x999999, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.visible = false;
+    scene.add(sp);
+    smoke.push({ sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, a: 0 });
+  }
+  let smokeAcc = 0;
+  function updateSmoke(dt) {
+    const dmg = S.damage;
+    const crashing = S.phase === 'crash' || S.phase === 'over';
+    const rate = crashing ? 45 : dmg >= 2 ? 30 : dmg === 1 ? 9 : 0;
+    const alpha = crashing ? 0.8 : dmg >= 2 ? 0.7 : 0.3;
+    const shade = crashing ? 0x3a3a3a : dmg >= 2 ? 0x5a5a5a : 0x8a8a8a;
+    smokeAcc += rate * dt;
+    while (smokeAcc >= 1) {
+      smokeAcc -= 1;
+      const p = smoke.find((q) => q.life <= 0);
+      if (!p) break;
+      p.max = p.life = 0.9 + Math.random() * 0.8;
+      p.a = alpha;
+      p.sp.material.color.setHex(shade);
+      p.sp.position.set(S.player.x + (Math.random() - 0.5) * 0.8, 1.1, -1.6);
+      p.vx = (Math.random() - 0.5) * 1.2;
+      p.vy = 1.4 + Math.random() * 1.2;
+      p.vz = S.speed / 3.6 * 0.18 + 2 + Math.random() * 2; // 走っているので後ろへ流れる
+      p.sp.visible = true;
+    }
+    for (const p of smoke) {
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.sp.visible = false; continue; }
+      const k = 1 - p.life / p.max;
+      p.sp.position.x += p.vx * dt;
+      p.sp.position.y += p.vy * dt;
+      p.sp.position.z += p.vz * dt;
+      const s = 0.8 + k * 3.2;
+      p.sp.scale.set(s, s, 1);
+      p.sp.material.opacity = p.a * (1 - k);
+    }
+  }
+  function resetSmoke() { for (const p of smoke) { p.life = 0; p.sp.visible = false; } smokeAcc = 0; }
+
+  // ---- テーマ切り替え ----
+  let themeKey = null;
+  let tunnelK = 0;
+  function applyTheme(key) {
+    themeKey = key;
+    const th = THEMES[key];
+    sky.material.map = th.sky; sky.material.needsUpdate = true;
+    groundMat.color.setHex(th.ground);
+    ground.position.y = key === 'shuto' ? -9 : -0.06;
+    const elevated = key === 'shuto';
+    railL.visible = railR.visible = !elevated;
+    posts.visible = !elevated;
+    wallL.visible = wallR.visible = elevated;
+  }
+
+  // ====================== 音（WebAudio 合成のみ） ======================
+  let actx = null, master = null, engine = null, siren = null;
+  let muted = false;
+  let capture = false;
+  let sfxQueue = [];
+  const noiseCache = new WeakMap();
+  function noiseBuf(ctx) {
+    let b = noiseCache.get(ctx);
+    if (!b) {
+      b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.8), ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      noiseCache.set(ctx, b);
+    }
+    return b;
+  }
+  function tone(ctx, out, type, f, when, dur, vol, f2) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, when);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, when + dur);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+    g.gain.setValueAtTime(vol, when + Math.max(0.01, dur - 0.04));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g).connect(out);
+    o.start(when); o.stop(when + dur + 0.05);
+  }
+  /** 効果音: どの AudioContext でも、指定した時刻に鳴らせる */
+  function renderSfx(ctx, name, args, when, out) {
+    out = out || ctx.destination;
+    const kind = (args && args[0]) || '';
+    if (name === 'horn') {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(out);
+      if (kind === 'truck') { tone(ctx, lp, 'sawtooth', 147, when, 0.55, 0.05); tone(ctx, lp, 'sawtooth', 185, when, 0.55, 0.04); }
+      else if (kind === 'panic') { for (let i = 0; i < 3; i++) { tone(ctx, lp, 'square', 440, when + i * 0.13, 0.1, 0.035); tone(ctx, lp, 'square', 554, when + i * 0.13, 0.1, 0.03); } }
+      else { tone(ctx, lp, 'square', 392, when, 0.22, 0.03); tone(ctx, lp, 'square', 494, when, 0.22, 0.025); }
+    } else if (name === 'hit') {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf(ctx);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2400, when); f.frequency.exponentialRampToValueAtTime(200, when + 0.5);
+      const g = ctx.createGain(); g.gain.setValueAtTime(kind === 'big' ? 0.7 : 0.45, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.6);
+      n.connect(f).connect(g).connect(out); n.start(when); n.stop(when + 0.7);
+      tone(ctx, out, 'sine', 110, when, 0.35, 0.5, 38);
+    } else if (name === 'jingle') {
+      [659, 880, 1319].forEach((f, i) => tone(ctx, out, 'triangle', f, when + i * 0.09, 0.14, 0.12));
+    } else if (name === 'start') {
+      tone(ctx, out, 'square', 523, when, 0.1, 0.06); tone(ctx, out, 'square', 784, when + 0.11, 0.16, 0.06);
+    } else if (name === 'over') {
+      tone(ctx, out, 'sawtooth', 392, when, 0.25, 0.06); tone(ctx, out, 'sawtooth', 330, when + 0.25, 0.25, 0.06); tone(ctx, out, 'sawtooth', 262, when + 0.5, 0.5, 0.06);
+    } else if (name === 'board') {
+      tone(ctx, out, 'sine', 988, when, 0.08, 0.04); tone(ctx, out, 'sine', 988, when + 0.12, 0.08, 0.04);
+    }
+  }
+  function sfx(name, ...args) {
+    if (capture) { sfxQueue.push({ name, args }); return; }
+    if (!actx || muted) return;
+    try { renderSfx(actx, name, args, actx.currentTime, master); } catch (e) { /* 音が出なくても止めない */ }
+  }
+  function ensureAudio() {
+    try {
+      if (!actx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        actx = new AC();
+        master = actx.createGain();
+        master.gain.value = muted ? 0 : 0.8;
+        master.connect(actx.destination);
+        // エンジン（低めの持続音、速度でピッチ）
+        const o1 = actx.createOscillator(), o2 = actx.createOscillator(), lp = actx.createBiquadFilter(), g = actx.createGain();
+        o1.type = 'sawtooth'; o2.type = 'square';
+        lp.type = 'lowpass'; lp.frequency.value = 420;
+        g.gain.value = 0;
+        o1.connect(lp); o2.connect(lp); lp.connect(g).connect(master);
+        o1.start(); o2.start();
+        engine = { o1, o2, g, lp };
+        // サイレン（後半）
+        const so = actx.createOscillator(), lfo = actx.createOscillator(), lg = actx.createGain(), sg = actx.createGain();
+        so.type = 'triangle'; so.frequency.value = 850;
+        lfo.type = 'sine'; lfo.frequency.value = 0.35; lg.gain.value = 260;
+        lfo.connect(lg).connect(so.frequency);
+        sg.gain.value = 0;
+        so.connect(sg).connect(master);
+        so.start(); lfo.start();
+        siren = { g: sg };
+      }
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+  }
+  function updateAudio() {
+    if (!actx || !engine) return;
+    const now = actx.currentTime;
+    const playing = S.phase === 'play' || S.phase === 'crash';
+    const f = 32 + S.speed * 0.42;
+    engine.o1.frequency.setTargetAtTime(f, now, 0.08);
+    engine.o2.frequency.setTargetAtTime(f * 0.5, now, 0.08);
+    engine.g.gain.setTargetAtTime(playing ? 0.05 : 0, now, 0.1);
+    siren.g.gain.setTargetAtTime(playing && S.patrol ? 0.025 : 0, now, 0.3);
+  }
+  function setMuted(m) {
+    muted = m;
+    $('mute').textContent = muted ? '音 OFF' : '音 ON';
+    if (master) master.gain.value = muted ? 0 : 0.8;
+  }
+
+  // ====================== ベスト記録 ======================
+  // v5: 距離を実km に統一したので保存キーを新しくする（ゲームkm 時代の旧キー 'gyakuso-highway-best' は読まない）
+  const BEST_KEY = 'gyakuso_best_v5';
+  function loadBest() { try { return parseFloat(localStorage.getItem(BEST_KEY)) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) { /* プレビューでは保存できないことがある */ } }
+  let best = loadBest();
+  let lastNewBest = false;
+  $('titleBest').textContent = 'ベスト ' + G.formatKm(best) + ' km';
+
+  // ====================== 進行 ======================
+  function emitLog(type, data) { eventLog.push(Object.assign({ type }, data || {})); }
+  function showToast(text, t) { fx.toast = text; fx.toastT = t || 1.8; }
+  // v8: お知らせは上部のバナーへ（文言・表示時間は v7 の showToast と同じ）
+  function showNotice(text, t) { fx.notice = text; fx.noticeT = t || 1.8; }
+
+  function start(sa) {
+    ensureAudio();
+    G.startRun(S, rng, { sa: typeof sa === 'string' ? sa : undefined }); // v4: sa は確認用（クリックでは 5つの SA/PA からランダム）
+    for (const [id, m] of carMeshes) { m.visible = false; carPool[m.userData.type].push(m); carMeshes.delete(id); }
+    resetSmoke();
+    fx.overShown = false; fx.shakeT = 0; fx.flashT = 0; fx.toastT = 0; fx.noticeT = 0;
+    $('title').classList.add('hidden');
+    $('result').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    $('hint').textContent = 'ドラッグで左右に移動';
+    sfx('start');
+    emitLog('start');
+  }
+  function toTitle() {
+    S = G.createState(rng);
+    for (const [id, m] of carMeshes) { m.visible = false; carPool[m.userData.type].push(m); carMeshes.delete(id); }
+    resetSmoke();
+    $('result').classList.add('hidden');
+    $('hud').classList.add('hidden');
+    $('title').classList.remove('hidden');
+    $('titleBest').textContent = 'ベスト ' + G.formatKm(best) + ' km';
+  }
+  function showResult() {
+    fx.overShown = true;
+    const km = G.formatKm(S.realDist); // v5: スコアは実km
+    const v = parseFloat(km);
+    lastNewBest = v > best;
+    if (lastNewBest) { best = v; saveBest(v); }
+    $('resDist').firstChild.nodeValue = km;
+    // v6: 称号は表示しているスコア（小数1位に切り捨てた実km）で決める → 画面の数字と称号が必ず対応する
+    $('resTitleName').textContent = G.titleFor(v);
+    const rb = $('resBest');
+    rb.className = lastNewBest ? 'new' : '';
+    rb.textContent = lastNewBest ? 'ベスト更新！' : 'ベスト ' + G.formatKm(best) + ' km';
+    const ol = $('route');
+    while (ol.firstChild) ol.removeChild(ol.firstChild);
+    // v5: 決断・乗り継ぎ・終了の行に、スタートからの累計実km（通過時点の realDist）。スコアと同じ丸め（切り捨て・小数1位）
+    //     → 終了の行の km はスコアと同じ数字になる
+    for (const r of S.route) {
+      const li = document.createElement('li');
+      if (r.type === 'end') li.className = 'end';
+      if (r.type !== 'start') {
+        const km2 = document.createElement('span');
+        km2.className = 'km';
+        km2.textContent = G.formatKm(r.real) + 'km';
+        li.appendChild(km2);
+        li.appendChild(document.createTextNode('\u3000'));
+      }
+      let text = r.text;
+      if (r.type === 'jct') text = r.name + 'で' + (r.side === 'left' ? '左' : '右') + ' → ' + r.via;
+      li.appendChild(document.createTextNode(text));
+      if (r.type === 'jct') {
+        const jn = document.createElement('span');
+        jn.className = 'jn';
+        jn.textContent = '標識: ' + (r.side === 'left' ? '← ' : '→ ') + r.text;
+        li.appendChild(jn);
+      }
+      ol.appendChild(li);
+    }
+
+    $('hud').classList.add('hidden');
+    $('result').classList.remove('hidden');
+    $('title').classList.add('hidden');
+  }
+
+  function handleEvents() {
+    for (const e of S.events) {
+      emitLog(e.type, e);
+      if (e.type === 'horn') sfx('horn', e.kind === 'panic' ? 'panic' : e.carType === 'truck' ? 'truck' : 'warn');
+      else if (e.type === 'hit') {
+        sfx('hit', e.damage >= CFG.MAX_DAMAGE ? 'big' : '');
+        fx.shakeT = 0.5; fx.flashT = 0.32; fx.flashColor = e.damage >= CFG.MAX_DAMAGE ? '#ff5030' : '#fff';
+        const msg = ['', 'ゴツン！ 車体にへこみ', 'ガシャン！ 煙が出てきた', 'ドカーン！'][Math.min(3, e.damage)];
+        showToast(msg, 1.4);
+        $('hint').textContent = '';
+      } else if (e.type === 'jct') {
+        sfx('jingle');
+        showNotice(e.name + '：' + e.label + 'へ', 2.0);
+      } else if (e.type === 'merge') { // v9: 入口ランプから本線に合流
+        sfx('jingle');
+        showNotice('本線に合流！', 2.0);
+      } else if (e.type === 'auto') showNotice(e.text, 2.0); else if (e.type === 'patrol') showNotice('パトカー出動！', 2.0);
+      else if (e.type === 'heli') showNotice('報道ヘリが上空に', 2.0);
+      else if (e.type === 'over') { sfx('over'); showResult(); }
+    }
+  }
+
+  function update(dt) {
+    if (fx.heldL || fx.heldR) G.setSteer(S, S.player.target + (fx.heldR - fx.heldL) * 10 * dt);
+    const boardsBefore = S.boards.slice();
+    G.update(S, dt, rng);
+    if (S.phase === 'play' && S.dist > 0.25 && $('hint').textContent) $('hint').textContent = '';
+    for (const d of S.boards) if (!boardsBefore.includes(d)) sfx('board');
+    handleEvents();
+    fx.shakeT = Math.max(0, fx.shakeT - dt);
+    fx.flashT = Math.max(0, fx.flashT - dt);
+    fx.toastT = Math.max(0, fx.toastT - dt);
+    fx.noticeT = Math.max(0, fx.noticeT - dt);
+    updateSmoke(dt);
+    updateAudio();
+  }
+
+  // ====================== 描画 ======================
+  const tmpM = new THREE.Matrix4();
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  const dmgNames = ['無傷', 'へこみ', '煙が出てる', '大破'];
+  function draw() {
+    if (themeKey !== S.hw) applyTheme(S.hw);
+    const hw = HW[S.hw];
+    const th = THEMES[S.hw];
+    const half = S.roadHalf;
+    const t = S.t;
+
+    // トンネル内は暗く（オレンジの照明）
+    const inTun = G.inTunnel(S);
+    tunnelK = lerp(tunnelK, inTun ? 1 : 0, 0.15);
+    hemi.color.setHex(th.hemiSky).lerp(TUNNEL_HEMI, tunnelK * 0.8);
+    hemi.groundColor.setHex(th.hemiGround).multiplyScalar(1 - tunnelK * 0.7);
+    hemi.intensity = lerp(th.hemiI, 0.55, tunnelK);
+    sun.intensity = th.sunI * (1 - tunnelK);
+    scene.fog.color.copy(th.fog).lerp(TUNNEL_FOG, tunnelK);
+    scene.fog.near = lerp(th.fogNear, 30, tunnelK); scene.fog.far = lerp(th.fogFar, 200, tunnelK);
+    renderer.setClearColor(scene.fog.color);
+    shadowMat.opacity = 0.5 * (1 - tunnelK * 0.7);
+
+    // 道路（v3: 路面・端の線・車線の線・ガードレールは全部、同じ断面 crossSection から）
+    const xs = G.crossSection(S);
+    const gy = G.groundY(S.hw);
+    road.scale.x = half * 2;
+    edgeL.position.x = -xs.laneHalf; edgeR.position.x = xs.laneHalf;
+    let k = 0;
+    for (let b = 0; b < 2; b++) {
+      const on = b < xs.markCount;
+      const x = xs.marks[b];
+      for (let i = 0; i < DASH_N; i++) {
+        if (!on) { dashes.setMatrixAt(k++, hidden); continue; }
+        tmpM.makeTranslation(x, 0.012, wrapZ(i * DASH_P, DASH_N * DASH_P));
+        dashes.setMatrixAt(k++, tmpM);
+      }
+    }
+    dashes.instanceMatrix.needsUpdate = true;
+    railL.position.set(-half - CFG.RAIL_OFF, 0.65, road.position.z);
+    const railGap = placeRamp(half); // v9: 入口ランプ（右のガードレールは合流する所だけ切る）
+    wallL.position.set(-half - CFG.WALL_OFF, 0.65, road.position.z); wallR.position.set(half + CFG.WALL_OFF, 0.65, road.position.z);
+    k = 0;
+    for (const side of [-1, 1]) for (let i = 0; i < POST_N; i++) {
+      const z = wrapZ(i * POST_P, POST_N * POST_P);
+      if (side > 0 && railGap && z >= railGap[0] - 0.2 && z <= railGap[1] + 0.2) { posts.setMatrixAt(k++, hidden); continue; }
+      tmpM.makeTranslation(side * (half + CFG.RAIL_OFF), 0.35, z);
+      posts.setMatrixAt(k++, tmpM);
+    }
+    posts.instanceMatrix.needsUpdate = true;
+
+    // 景色・トンネル
+    drawWorldParts();
+
+    // JCT
+    const jr = G.jctRemaining(S);
+    if (jr !== null) {
+      if (signFor !== S.jct) { drawSignTex(S.jct); signFor = S.jct; }
+      const z = -G.zOf(S, S.jct.d);
+      const D = G.gantryDims(half);
+      gantry.visible = hatch.visible = true;
+      gantry.position.set(0, 0, z);
+      placeFrame(gPostL, gPostR, gBeam, D, gy);
+      gSign.scale.set(D.signW, D.signH, 1); gSign.position.set(0, D.signY, 0.25);
+      hatch.position.set(0, 0.015, z + 30);
+      hatchTex.offset.y = 0;
+    } else { gantry.visible = hatch.visible = false; }
+
+    // 電光掲示板
+    vmsPool.forEach((g, i) => {
+      const d = S.boards[i];
+      if (d === undefined || S.phase === 'title') { g.visible = false; return; }
+      const z = -G.zOf(S, d);
+      const D = G.vmsDims(half);
+      g.visible = true;
+      const u = g.userData;
+      g.position.set(0, 0, z);
+      placeFrame(u.pl, u.pr, u.beam, D, gy);
+      u.panel.scale.set(D.panelW, D.panelH, 1); u.panel.position.set(D.panelX, D.panelY, 0.25);
+    });
+    let vmsNear = false;
+    for (const d of S.boards) { const z = G.zOf(S, d); if (z > -5 && z < 140) vmsNear = true; }
+    $('vms').classList.toggle('hidden', !(vmsNear && S.phase === 'play'));
+
+    // パトカー（路肩）＋赤色灯
+    const spots = S.phase === 'title' ? [] : G.patrolSpots(S, S.dist - 0.03, S.dist + 0.7);
+    police.forEach((p, i) => {
+      const d = spots[i];
+      if (d === undefined) { p.visible = false; return; }
+      p.visible = true;
+      p.position.set((i % 2 ? 1 : -1) * (half - 0.95), 0, -G.zOf(S, d)); // 路肩（路面の内側）
+      p.rotation.y = Math.PI;
+      const on = Math.floor(t * 6 + i) % 2 === 0;
+      p.userData.red.material.color.setHex(on ? 0xff1a1a : 0x2a4cff);
+      p.userData.red.scale.setScalar(on ? 3.2 : 2.4);
+    });
+    const sirenEl = $('siren');
+    if (S.patrol && S.phase !== 'title') {
+      const on = Math.floor(t * 3) % 2 === 0;
+      sirenEl.style.opacity = '0.75';
+      sirenEl.style.boxShadow = 'inset 0 -6cqh 7cqh -2cqh ' + (on ? 'rgba(255,30,30,.85)' : 'rgba(40,80,255,.85)');
+    } else sirenEl.style.opacity = '0';
+    heliLight.visible = S.heli && S.phase !== 'title';
+    heliLight.position.x = S.player.x + Math.sin(t * 0.9) * 1.5;
+    heliLight.position.z = -2 + Math.sin(t * 0.6) * 3;
+
+    // 車
+    syncCars();
+    const px = S.player.x;
+    player.position.set(px, 0, 0);
+    const roll = clamp(-S.player.vx * 0.016, -0.16, 0.16);
+    player.rotation.set(0, clamp(-S.player.vx * 0.01, -0.12, 0.12), roll);
+    if (S.phase === 'crash' || S.phase === 'over') { player.rotation.y = Math.min(0.9, S.crashT * 1.2); player.rotation.z = 0.08; }
+    player.visible = !(S.invuln > 0 && S.phase === 'play' && Math.floor(t * 14) % 2 === 0);
+    hood.visible = dent2.visible = S.damage >= 1;
+    bumper.visible = S.damage >= 2;
+    pBodyMat.color.setHex(P_WHITE[Math.min(2, S.damage)]);
+    const braking = S.slowT > 0;
+    const brake = braking ? 2.0 : 1.1;
+    tails.forEach((g, i) => { const s = S.damage >= 2 && i === 0 ? 0.01 : brake; g.scale.set(s * 1.1, s * 0.55, 1); }); // v7: 細い帯に合わせて横長の光
+    // v7: 一文字のテール帯も同じ対応（ブレーキで明るく、ダメージ2で左半分が消える）
+    tailBar.forEach((m, i) => m.material.color.setHex(S.damage >= 2 && i === 0 ? 0x3a0c0a : braking ? 0xff6a4a : 0xd8231a));
+
+    // カメラ（後方からの三人称）
+    const sh = fx.shakeT > 0 ? fx.shakeT * 0.9 : 0;
+    const vc = G.viewCenterX(S); // v9: ランプ中はランプの中心を追う（本線では 0 = v8 と同じ）
+    camera.position.set(vc + (px - vc) * 0.72 + Math.sin(t * 93) * sh, 4.6 + Math.sin(t * 71) * sh * 0.6, 9.6);
+    camera.lookAt(vc + (px - vc) * 0.55, 0.9, -26);
+    camera.rotation.z += clamp(-S.player.vx * 0.003, -0.04, 0.04);
+    if (carView) { // v7: 確認用（?debug）。自車を斜め前・真横などから見る
+      const v = CAR_VIEWS[carView];
+      camera.position.set(px + v[0], v[1], v[2]);
+      camera.lookAt(px + v[3], v[4], v[5]);
+    }
+
+    renderer.render(scene, camera);
+    drawHud(jr);
+  }
+
+  /** v4: 実在の方面名は長いので、9文字を超えるときは最初の「・」の後で2行に分ける（textContent は元の文のまま） */
+  let signLabelsFor = null;
+  function setDestName(el, label) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    const k = label.indexOf('・');
+    if (label.length <= 9 || k < 0) { el.textContent = label; return; }
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = label.slice(0, k + 1); b.textContent = label.slice(k + 1);
+    b.style.display = 'block';
+    el.append(a, b);
+  }
+  function drawHud(jr) {
+    $('flash').style.opacity = String(Math.min(0.85, fx.flashT * 2.6));
+    $('flash').style.background = fx.flashColor;
+    if (S.phase === 'title') return;
+    $('dist').firstChild.nodeValue = G.formatKm(S.realDist); // v5: HUD も実km
+    $('speed').textContent = Math.round(S.speed) + ' km/h';
+    $('hwname').textContent = S.ramp ? '東名・' + S.sa + ' 入口' : S.road; // v4: いま走っている道（接続辺なら 圏央道・新東名 など）。v9: ランプ中は SA の入口
+    const bars = $('dmgBar').children;
+    for (let i = 0; i < 3; i++) bars[i].className = i < S.damage ? 'hit' : '';
+    $('dmgTxt').textContent = dmgNames[Math.min(3, S.damage)];
+    const sign = $('sign');
+    if (jr !== null) {
+      sign.classList.remove('hidden');
+      $('signName').textContent = S.jct.name;
+      $('signDist').textContent = 'あと ' + G.jctRemainingReal(S).toFixed(1) + 'km'; // v4: 実km 換算
+      if (signLabelsFor !== S.jct) { setDestName($('destLName'), S.jct.left.label); setDestName($('destRName'), S.jct.right.label); signLabelsFor = S.jct; }
+      $('destL').classList.toggle('sel', S.player.x < 0);
+      $('destR').classList.toggle('sel', S.player.x >= 0);
+    } else sign.classList.add('hidden');
+    // v4: 長いトンネル（手前 0.6km〜中）／ランドマーク（次のノードが決断点でないとき、手前 0.6km から）の小さな標識
+    const chip = $('nodeChip');
+    const lt = S.phase === 'play' ? G.longTunnelNear(S) : null;
+    const nr = S.phase === 'play' && !S.jct ? G.nextRemaining(S) : null;
+    if (lt) {
+      chip.classList.remove('hidden'); chip.classList.add('tun');
+      $('nodeKind').textContent = lt.inside ? '通過中' : 'この先';
+      $('nodeName').textContent = lt.name;
+      $('nodeDist').textContent = lt.km.toFixed(1) + 'km';
+    } else if (nr && nr.game <= CFG.JCT_SIGN_AT && nr.game > 0) {
+      chip.classList.remove('hidden', 'tun');
+      $('nodeKind').textContent = S.next.kind === 'transfer' ? '乗り継ぎ' : '通過';
+      $('nodeName').textContent = S.next.name;
+      $('nodeDist').textContent = nr.real.toFixed(1) + 'km';
+    } else chip.classList.add('hidden');
+    const toast = $('toast');
+    toast.textContent = fx.toastT > 0 ? fx.toast : '';
+    toast.style.opacity = String(Math.min(1, fx.toastT * 3));
+    // v8: 上部のお知らせバナー。表示中は同じ位置の電光掲示板の帯（#vms）を隠す（#nodeChip・JCT 標識はそのまま。重ならない）
+    const banner = $('banner');
+    const on = fx.noticeT > 0;
+    banner.classList.toggle('hidden', !on);
+    if (on) {
+      if (bannerText !== fx.notice) {
+        bannerText = fx.notice;
+        banner.textContent = fx.notice;
+        banner.style.fontSize = '';
+        // 長い路線名でも1行に収める（はみ出すときだけ文字を小さく）
+        const cw = banner.clientWidth, sw = banner.scrollWidth;
+        if (sw > cw && cw > 0) banner.style.fontSize = (2.2 * cw / sw * 0.97).toFixed(3) + 'cqh';
+      }
+      banner.style.opacity = String(Math.min(1, fx.noticeT * 3));
+      $('vms').classList.add('hidden');
+    } else bannerText = '';
+  }
+  let bannerText = '';
+
+  // ====================== 入力 ======================
+  let drag = null;
+  function toLocal(e) { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  // v9: ドラッグはランプの中心（本線では 0）からの位置で持つ。合流した瞬間に基準を取り直す（自車が飛ばない）
+  function touchDown(x, y) { if (S.phase !== 'play') return; drag = { x0: x, t0: S.player.target - G.steerOrigin(S), ramp: S.ramp }; }
+  function touchMove(x, y) {
+    if (!drag || S.phase !== 'play') return;
+    if (drag.ramp !== S.ramp) drag = { x0: x, t0: S.player.target - G.steerOrigin(S), ramp: S.ramp };
+    const w = wrap.clientWidth || 1;
+    const lim = G.currentLimit(S);
+    G.setSteer(S, G.steerOrigin(S) + drag.t0 + ((x - drag.x0) / w) * lim * 2 * 1.25);
+  }
+  function touchUp() { drag = null; }
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest && e.target.closest('button')) return;
+    try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+    touchDown(...toLocal(e));
+  });
+  wrap.addEventListener('pointermove', (e) => touchMove(...toLocal(e)));
+  wrap.addEventListener('pointerup', (e) => touchUp(...toLocal(e)));
+  wrap.addEventListener('pointercancel', (e) => touchUp(...toLocal(e)));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') fx.heldL = true;
+    if (e.key === 'ArrowRight' || e.key === 'd') fx.heldR = true;
+    if ((e.key === ' ' || e.key === 'Enter') && S.phase !== 'play' && S.phase !== 'crash') start();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') fx.heldL = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') fx.heldR = false;
+  });
+  $('startBtn').addEventListener('click', start);
+  $('retryBtn').addEventListener('click', start);
+  $('titleBtn').addEventListener('click', toTitle);
+  $('mute').addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); setMuted(!muted); });
+
+  // ====================== ループ ======================
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (!manual) { update(dt); draw(); }
+    requestAnimationFrame(loop);
+  }
+  draw();
+  requestAnimationFrame(loop);
+
+  // ====================== 確認用の入口（?debug / ?promo） ======================
+  function stateSnap() {
+    return {
+      phase: S.phase, t: S.t, dist: S.dist, pos: G.worldPos(S), laneHalf: G.crossSection(S).laneHalf, km: G.formatKm(S.realDist), gameKm: G.formatKm(S.dist), speed: S.speed, damage: S.damage, hw: S.hw,
+      playerX: S.player.x, invuln: S.invuln, roadHalf: S.roadHalf, limit: G.currentLimit(S),
+      cars: S.cars.map((c) => ({ id: c.id, type: c.type, x: c.x, z: c.z, startX: c.startX, targetX: c.targetX, vx: c.vx, reacting: c.reactT >= 0, flashing: c.flashing, flashOn: c.flashOn, dodged: c.dodged, hit: c.hit })),
+      jct: S.jct, jctRemaining: G.jctRemaining(S), route: S.route.slice(), boards: S.boards.slice(),
+      inTunnel: G.inTunnel(S), tunnelK, version: 'v9', notice: fx.noticeT > 0 ? fx.notice : '', noticeT: fx.noticeT, realDist: S.realDist, bestKey: BEST_KEY, patrol: S.patrol, heli: S.heli, best, newBest: lastNewBest, muted, stats: Object.assign({}, S.stats),
+      // v4: 路線グラフ
+      road: S.road, real: G.realAt(S), next: Object.assign({}, S.next), jctRemainingReal: G.jctRemainingReal(S), longTunnel: G.longTunnelNear(S),
+      seg: { kind: S.seg.kind, edge: S.seg.edge, route: S.seg.route, from: S.seg.from, to: S.seg.toName, real: S.seg.real, len: S.seg.len, d0: S.seg.d0, d1: S.seg.d1, hw: S.seg.hw, tunnel: S.seg.tunnel },
+      // v9: 入口ランプ
+      ramp: S.ramp, sa: S.sa, mergeT: S.mergeT, rampCx: S.ramp ? G.rampCx(S.dist) : null, range: G.steerRange(S), hwname: $('hwname').textContent,
+    };
+  }
+  if (DEBUG) {
+    window.__game = {
+      manual(on) { manual = !!on; last = performance.now(); },
+      step(dt) { update(dt); draw(); return S.phase; },
+      state: stateSnap,
+      start, toTitle,
+      touchDown, touchMove, touchUp,
+      drainEvents() { const e = eventLog; eventLog = []; return e; },
+      audio: {
+        capture(on) { capture = !!on; },
+        drain() { const q = sfxQueue; sfxQueue = []; return q; },
+        render: renderSfx,
+      },
+      debug: {
+        /** 描画せずに進める（長い区間の確認用） */
+        simulate(sec, dt) { dt = dt || 1 / 30; for (let x = 0; x < sec && S.phase !== 'over'; x += dt) update(dt); draw(); return stateSnap(); },
+        /** 操作パターンで描画なしに走らせ、出現のたびに抜け道を検査する（mode: none / edgeL / edgeR / spam） */
+        policyRun(mode, maxSec) {
+          const dt = 1 / 30;
+          let t = 0, spawns = 0, unsafe = 0;
+          while (S.phase !== 'over' && t < maxSec) {
+            if (mode === 'edgeL') G.setSteer(S, -99);
+            else if (mode === 'edgeR') G.setSteer(S, 99);
+            else if (mode === 'spam') G.setSteer(S, Math.floor(t * 6) % 2 ? -99 : 99);
+            update(dt);
+            for (const e of S.events) if (e.type === 'spawn') {
+              spawns++;
+              const car = S.cars.find((c) => c.id === e.id);
+              if (car && !G.hasSafeGap(G.carsNear(S, car.z), G.currentLimit(S))) unsafe++;
+            }
+            t += dt;
+          }
+          draw();
+          return { mode, t, spawns, unsafe, phase: S.phase, km: G.formatKm(S.realDist), damage: S.damage };
+        },
+        setDist(d) { G.debugSetDist(S, d); },
+        /** v4: 決断点 key（例 'tomei:用賀'。省略時はこの先で最初の決断点）を km 先に置く */
+        jctIn(km, key) { return G.debugNextDecision(S, km, key); },
+        spawn(type, x, z) { const c = G.makeCar(S, type, x, z, rng); S.cars.push(c); return c.id; },
+        clearCars() { S.cars = []; },
+        noSpawn(on) { S.spawnT = on ? 1e9 : 0.3; },
+        hit() { G.applyHit(S, null); handleEvents(); },
+        /** v8: お知らせバナーを任意の文言で出す（小さい画面での収まりの確認用。ゲームの出現条件は通らない） */
+        notice(text, t) { showNotice(text, t || 2.0); draw(); },
+        setDamage(n) { S.damage = n; S.invuln = 0; },
+        /** v4: その高速の路線のノードから走り直す（node 省略時: 東名 海老名SA／首都高 用賀／中央道 八王子JCT） */
+        setHighway(key, node) { G.debugTeleport(S, key + ':' + (node || { tomei: '海老名SA', shuto: '用賀', chuo: '八王子JCT' }[key])); },
+        setSteer(x) { G.setSteer(S, x); },
+        board() { S.boards.push(S.dist + 0.25); },
+        /** 3D の点 → #wrap 内の割合座標（画面テストで、光の位置の画素を調べる用） */
+        /** v3: 画面上のメッシュの監査。描画中の景色・トンネル・門型のメッシュの実際の範囲（Box3）が、道路の空けておく帯に入らないか */
+        audit() {
+          draw();
+          const CH = CFG.CLEAR_HALF, H = CFG.CLEAR_H, tol = 1e-3;
+          const inCorr = (b) => b.max.x > -CH + tol && b.min.x < CH - tol && b.max.y > tol && b.min.y < H - tol;
+          const bx = new THREE.Box3(), bb = new THREE.Box3();
+          const viol = [];
+          let meshes = 0;
+          for (const { p, m } of activeParts) {
+            if (!m.visible) continue;
+            meshes++;
+            bx.setFromObject(m);
+            if (!p.floor && inCorr(bx)) viol.push({ id: p.id, min: bx.min.toArray(), max: bx.max.toArray() });
+          }
+          const structs = [];
+          if (gantry.visible) structs.push(['jct', gPostL], ['jct', gPostR], ['jct', gBeam], ['jctSign', gSign]);
+          vmsPool.forEach((g) => { if (g.visible) structs.push(['vms', g.userData.pl], ['vms', g.userData.pr], ['vms', g.userData.beam], ['vmsPanel', g.userData.panel]); });
+          let boardClips = 0;
+          for (const [id, m] of structs) {
+            meshes++;
+            bx.setFromObject(m);
+            if (inCorr(bx)) viol.push({ id, min: bx.min.toArray(), max: bx.max.toArray() });
+            if (id === 'jctSign' || id === 'vmsPanel') for (const q of activeParts) if (q.m.visible && bx.intersectsBox(bb.setFromObject(q.m))) boardClips++;
+          }
+          const xs = G.crossSection(S);
+          const lineOk = Math.abs(railR.position.x - (S.roadHalf + CFG.RAIL_OFF)) < 1e-9 && Math.abs(railL.position.x + S.roadHalf + CFG.RAIL_OFF) < 1e-9
+            && Math.abs(edgeR.position.x - xs.laneHalf) < 1e-9 && Math.abs(road.scale.x - 2 * S.roadHalf) < 1e-9;
+          const logicParts = G.worldParts(S).filter((q) => !q.structure).length;
+          const tunLampY = CFG.CLEAR_H + CFG.ARCH_H * 0.7;
+          return { meshes, rendered: activeParts.length, logicParts, violations: viol, boardClips, lineOk, tunLampAbove: tunLampY > H, pos: G.worldPos(S), hw: S.hw, inTunnel: G.inTunnel(S) };
+        },
+        ghost(on) { S.ghost = !!on; },
+        /** v9: 入口ランプを飛ばして合流点から（v8 までのスタートと同じ状態。既存の画面テスト用） */
+        skipRamp() { G.skipRamp(S); draw(); },
+        /**
+         * v9: ランプの画面上の監査。描画した矢印のメッシュの向き（先端の向き = メッシュの -z を回した向き）が、プレイヤーの進行方向（ランプの接線、画面の奥 = -z）と逆か。
+         * 本線の右のガードレールの切れ目がランプの合流部分（RAMP_GAP_D〜0）を覆うか。ロジックの監査（rampAudit）も返す
+         */
+        rampScreenAudit() {
+          draw();
+          const v = new THREE.Vector3();
+          const arrows = rampArrowMeshes.map(([a, m]) => {
+            m.updateMatrixWorld(true);
+            v.set(0, 0, -1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())); // 先端の向き（ワールド）
+            const s = G.rampSlope(a.d), n = Math.hypot(s, 1);
+            const travel = [s / n, -1 / n];               // 進行方向（ワールドの x, z）
+            const cos = v.x * travel[0] + v.z * travel[1];
+            const wp = m.getWorldPosition(new THREE.Vector3());
+            return { id: a.id, cos, against: cos < -0.999, visible: rampGroup.visible, wx: wp.x, wz: wp.z, cx: G.rampCx(a.d) };
+          });
+          const railRVisible = [railR.visible, railR2.visible];
+          return { arrows, rampVisible: rampGroup.visible, railR: { a: [railR.position.z - railR.scale.z * ROAD_LEN / 2, railR.position.z + railR.scale.z * ROAD_LEN / 2], b: [railR2.position.z - railR2.scale.z * ROAD_LEN / 2, railR2.position.z + railR2.scale.z * ROAD_LEN / 2], vis: railRVisible }, logic: G.rampAudit(S), pos: G.worldPos(S) };
+        },
+        tunnels(from, to) { return G.tunnelSegments(S, from, to).map((t) => [t[0], t[1], t.name || null]); },
+        /** v4: スタートの SA/PA を指定して開始（ふつうは 5つからランダム） */
+        startAt(sa) { start(sa); },
+        /**
+         * v3: ふつうのゲーム進行で走る（交通・JCT・トンネル・掲示板は本物）。簡単な自動操縦で避け、JCT は中央道→首都高→東名の順に未訪問の側へ。
+         * v4: o.prefer = { JCT名: 'left' | 'right' } があれば、その JCT ではその側へ（接続辺や笹子トンネルを通る経路を走らせる）
+         * until: 'meters'（実距離 m）/ 'portal'（入口が lo〜hi m 先）/ 'inside'（トンネルの中ほど）/ 'exit'（出口を出て lo m）/ 'jct'（JCT 通過）
+         * auditEvery m ごとに audit() を取り、違反を集める
+         */
+        drive(o) {
+          const dt = 1 / 30;
+          const visits = o.visits || {};
+          const pos0 = G.worldPos(S), hw0 = S.hw, route0 = S.route.length;
+          let lastAudit = pos0, audits = 0, viol = [], clips = 0, linesBad = 0, mismatch = 0, frames = 0;
+          const M = CFG.M_PER_KM;
+          const pilot = () => {
+            if (S.ramp) return; // v9: ランプ中は対向車がいないのでまっすぐ
+            const jr = G.jctRemaining(S);
+            if (jr !== null && o.prefer && o.prefer[S.jct.name]) { G.setSteer(S, o.prefer[S.jct.name] === 'left' ? -99 : 99); return; }
+            if (jr !== null) {
+              const order = ['chuo', 'shuto', 'tomei'];
+              const score = (h) => (visits[h] || 0) * 10 + order.indexOf(h);
+              G.setSteer(S, score(S.jct.left.hw) <= score(S.jct.right.hw) ? -99 : 99);
+              return;
+            }
+            const near = S.cars.filter((c) => c.z > -3 && c.z < 45 && !c.hit);
+            const obs = near.flatMap((c) => [{ x: c.x, w: c.w }, { x: c.targetX, w: c.w }]);
+            const free = G.findFreeIntervals(obs, G.currentLimit(S));
+            const px = S.player.x;
+            if (!free.length || free.some(([a, b]) => px >= a + 0.2 && px <= b - 0.2)) return;
+            let best = free[0], bs = -1e9;
+            for (const f of free) { const mid = (f[0] + f[1]) / 2; const sc = (f[1] - f[0]) - Math.abs(mid - px) * 0.3; if (sc > bs) { bs = sc; best = f; } }
+            G.setSteer(S, (best[0] + best[1]) / 2);
+          };
+          const done = () => {
+            const p = G.worldPos(S);
+            if (o.until === 'meters') return (p - pos0) * M >= o.m;
+            if (o.until === 'jct') return S.route.length > route0;
+            if (o.until === 'pos') return p >= o.p;
+            if (o.until === 'seg') return S.seg.from === o.from && S.seg.toName === o.to; // v4: その区間に入るまで
+            const segs = G.tunnelSegments(S, p - 0.05, p + 1);
+            if (o.until === 'portal') return segs.some(([a]) => (a - p) * M <= o.hi && (a - p) * M >= o.lo);
+            if (o.until === 'inside') return segs.some(([a, b]) => p >= a + (b - a) * 0.4 && p <= b);
+            if (o.until === 'exit') return G.tunnelSegments(S, p - 0.5, p).some(([a, b]) => (p - b) * M >= o.lo && (p - b) * M < o.lo + 40);
+            return true;
+          };
+          const t0 = S.t;
+          while (!done() && S.t - t0 < (o.maxSec || 300) && S.phase === 'play') {
+            const before = S.hw;
+            pilot();
+            update(dt);
+            frames++;
+            if (S.hw !== before) visits[S.hw] = (visits[S.hw] || 0) + 1;
+            if (o.auditEvery && (G.worldPos(S) - lastAudit) * M >= o.auditEvery) {
+              lastAudit = G.worldPos(S);
+              const a = this.audit();
+              audits++;
+              if (a.violations.length && viol.length < 10) viol.push(...a.violations.slice(0, 3).map((v) => Object.assign({ at: a.pos, hw: a.hw }, v)));
+              clips += a.boardClips; if (!a.lineOk) linesBad++; if (a.rendered !== a.logicParts) mismatch++;
+            }
+          }
+          draw();
+          return { ok: done(), frames, audits, violations: viol, boardClips: clips, linesBad, mismatch, visits, pos: G.worldPos(S), km: G.formatKm(S.realDist), hw: S.hw, from: hw0, inTunnel: G.inTunnel(S), phase: S.phase, damage: S.damage, route: S.route.map((r) => r.hw),
+            road: S.road, real: G.realAt(S), seg: { kind: S.seg.kind, edge: S.seg.edge, from: S.seg.from, to: S.seg.toName }, longTunnel: G.longTunnelNear(S) };
+        },
+        /** v7: 自車の見た目の確認用カメラ（'rearClose' / 'front34' / 'side'、null でふつうの後方視点） */
+        carView(name) { carView = name && CAR_VIEWS[name] ? name : null; draw(); return carView; },
+        /** v7: 自車モデルの監査。傷・影・光のスプライトを除いた車体の範囲（自車の座標で）と、テール帯・光の状態 */
+        playerModel() {
+          draw();
+          const dmg = new Set([hood, dent2, bumper]);
+          const saved = [player.position.clone(), player.rotation.clone()];
+          player.position.set(0, 0, 0); player.rotation.set(0, 0, 0); player.updateMatrixWorld(true);
+          const box = new THREE.Box3(), b = new THREE.Box3();
+          let meshes = 0;
+          player.traverse((o) => {
+            if (!o.isMesh || dmg.has(o) || o.material === shadowMat) return;
+            meshes++;
+            box.union(b.setFromObject(o));
+          });
+          const bar = new THREE.Box3();
+          tailBar.forEach((m) => bar.union(b.setFromObject(m)));
+          player.position.copy(saved[0]); player.rotation.copy(saved[1]); player.updateMatrixWorld(true);
+          return {
+            meshes, min: box.min.toArray(), max: box.max.toArray(), bar: { min: bar.min.toArray(), max: bar.max.toArray() },
+            barColors: tailBar.map((m) => m.material.color.getHex()), glowScales: tails.map((g) => g.scale.x),
+            bodyColor: pBodyMat.color.getHex(), damageParts: { hood: hood.visible, dent: dent2.visible, bumper: bumper.visible },
+            playerX: S.player.x, slowT: S.slowT, damage: S.damage,
+          };
+        },
+        project(x, y, z) { draw(); const v = new THREE.Vector3(x, y, z).project(camera); return { fx: (v.x + 1) / 2, fy: (1 - v.y) / 2 }; },
+      },
+    };
+  }
+})();
+</script>
+</body>
+</html>

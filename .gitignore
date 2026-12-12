@@ -1,0 +1,14 @@
+node_modules/
+dist/
+shots/
+src/vendor/
+tests/.*.log
+.DS_Store
+.env
+.env.*
+.wrangler/
+.v1-backup/
+
+.v*-backup/
+build*.log
+build*.tmp
